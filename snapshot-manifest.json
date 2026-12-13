@@ -2,5 +2,18 @@
   "manifest_version": "1",
   "main_repository": "Thichaz/cats-next",
   "training_repository": "Thichaz/cats-next-training",
-  "releases": []
+  "releases": [
+    {
+      "training_tag": "training-v1.0.0-rc.1",
+      "training_commit": "d8ce36ad9293d28c71fe28739a8d4b005df833f1",
+      "main_commit": "fb11694a3927d4f805b3930a7d1232df96f04269",
+      "allowlist_sha256": "7e1e29d420723e17b914392e626e57e487a8a71efc14065dbd9ca506bddf1f5e",
+      "kind": "initial",
+      "created_by": "Integration Lead",
+      "privacy_review": "ผ่าน — Integration Lead, 2026-12-13",
+      "tests_macos": "ผ่าน pytest 191/191 สองโหมด, synthetic verify และ smoke",
+      "windows_check": "รอทดสอบ",
+      "status": "candidate"
+    }
+  ]
 }
