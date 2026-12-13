@@ -1,0 +1,11 @@
+{
+  "id": "template-check",
+  "name": "ตั้งชื่อโมดูลตรวจสอบ",
+  "category": "sample",
+  "description": "แก้วัตถุประสงค์และเกณฑ์ตรวจสอบก่อนเปิดใช้งาน",
+  "version": "0.1.0",
+  "route": "/audit/sample/template-check",
+  "entrypoint": "routes:blueprint",
+  "supported_sources": ["mem-loan-1.9"],
+  "enabled": false
+}

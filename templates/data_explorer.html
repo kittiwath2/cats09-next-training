@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}สำรวจข้อมูล · CATS Next{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='explorer.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='explorer.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Data Explorer · อ่านอย่างเดียว</p><h1>สำรวจข้อมูล</h1></div></div>
+
+{% if not dataset %}
+<div class="notice warning">ยังไม่ได้เลือกชุดข้อมูล โปรด<a href="{{ url_for('datasets') }}">เลือก Dataset</a>ก่อนสำรวจข้อมูล</div>
+{% else %}
+<p class="lead">ดูโครงสร้างตาราง ชนิดข้อมูล จำนวนแถว และตัวอย่างข้อมูลแบบแบ่งหน้า หน้านี้ไม่แก้ไขข้อมูลและไม่รับคำสั่ง SQL</p>
+{% if dataset.metadata.get('data_classification') in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}<div class="notice warning" role="alert"><strong>ชุดข้อมูลแปลงเพื่อทบทวนเท่านั้น</strong> — ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งให้ AI ภายนอกหรือใช้เป็นข้อมูลอบรมที่อนุมัติ</div>{% endif %}
+
+{% set v = verification %}
+{% if file_problem %}{% set status_tone, status_label = 'danger', 'ต้องตรวจสภาพไฟล์' %}
+{% elif v.state == 'passed' %}{% set status_tone, status_label = 'success', 'ผ่านการตรวจทางเทคนิค' %}
+{% elif v.state == 'failed' %}{% set status_tone, status_label = 'danger', 'ไม่ผ่าน' %}
+{% elif v.state == 'stale' %}{% set status_tone, status_label = 'warning', 'ผลตรวจเก่า' %}
+{% elif v.state == 'invalid' %}{% set status_tone, status_label = 'warning', 'อ่านผลตรวจไม่ได้' %}
+{% else %}{% set status_tone, status_label = 'warning', 'ยังไม่ได้ตรวจ' %}{% endif %}
+<section class="panel explorer-status tone-{{ status_tone }}" aria-labelledby="explorer-status-title">
+  <div class="explorer-status-head">
+    <h2 id="explorer-status-title">สถานะการตรวจรับทางเทคนิค</h2>
+    <span class="badge {{ status_tone }}" data-verification-badge>{{ status_label }}</span>
+    {% if v.state == 'passed' and not file_problem %}<span class="muted">ตรวจเมื่อ {{ v.checked_at or '-' }}</span>{% endif %}
+  </div>
+  {% if file_problem %}
+    <div class="notice danger" role="alert"><strong>ผลตรวจเดิมไม่ยืนยันสภาพไฟล์ปัจจุบัน</strong> —
+      {% if file_problem == 'unreadable' %}อ่าน SQLite ปัจจุบันไม่ได้{% elif file_problem == 'tables_mismatch' %}ชื่อตารางใน SQLite ปัจจุบันไม่ตรงกับ metadata{% else %}จำนวนแถวใน SQLite ปัจจุบันไม่ตรงกับ metadata{% endif %}
+      จึงไม่ควรเชื่อผลตรวจที่บันทึกไว้{% if v.state == 'passed' %} (เดิมระบุว่าผ่าน เมื่อ {{ v.checked_at or '-' }}){% endif %} ให้รัน <span class="mono">python -m importers.foxpro.verify --dataset-id {{ dataset.dataset_id }}</span> ใหม่</div>
+  {% endif %}
+  {% if v.state == 'passed' %}
+    {# A recorded pass is only shown as the badge above, and never in green when the current file contradicts it. #}
+  {% elif v.state == 'failed' %}
+    <div class="notice danger"><strong>ผลตรวจไม่ผ่าน</strong> — โครงสร้างหรือจำนวนรายการของ Dataset นี้ไม่สอดคล้องกัน ใช้หน้านี้เพื่อวิเคราะห์สาเหตุเท่านั้น ห้ามใช้ผลจากชุดนี้ในงานตรวจสอบ
+      {% if v.failed_checks %}<br>รายการที่ไม่ผ่าน: <span class="mono">{{ v.failed_checks|join(', ') }}</span>{% endif %}
+      <br><span class="muted">ตรวจเมื่อ {{ v.checked_at or '-' }}</span></div>
+  {% elif v.state == 'stale' %}
+    <div class="notice warning"><strong>ผลตรวจเก่า</strong> — verification.json อ้างอิง snapshot อื่น (<span class="mono">{{ v.verified_snapshot_id or 'ไม่ระบุ' }}</span>) ไม่ตรงกับ snapshot ปัจจุบัน ต้องรันการตรวจใหม่</div>
+  {% elif v.state == 'invalid' %}
+    <div class="notice warning"><strong>อ่านผลตรวจไม่ได้</strong> — verification.json เสียหายหรือรูปแบบไม่ถูกต้อง ให้ถือว่ายังไม่ได้ตรวจและรันการตรวจใหม่</div>
+  {% else %}
+    <div class="notice warning"><strong>ยังไม่ได้ตรวจ</strong> — Dataset นี้ยังไม่มีผลตรวจรับทางเทคนิค ให้ผู้พัฒนารัน <span class="mono">python -m importers.foxpro.verify --dataset-id {{ dataset.dataset_id }}</span></div>
+  {% endif %}
+  <p class="notice explorer-status-scope">ผลตรวจทางเทคนิคยืนยันเฉพาะโครงสร้างและจำนวนรายการ <strong>ยอดบัญชี/ยอดควบคุมยังรอยืนยัน</strong> และไม่ใช่การอนุมัติให้ใช้ในการตรวจสอบจริง</p>
+</section>
+
+{% if sqlite_unreadable %}
+<div class="notice danger" role="alert">{{ error }}</div>
+{% else %}
+{% if file_warning %}<div class="notice danger" role="alert">{{ file_warning }}
+  {% if comparison and comparison.missing_in_sqlite %}<br>ไม่มีใน SQLite: <span class="mono">{{ comparison.missing_in_sqlite|join(', ') }}</span>{% endif %}
+  {% if comparison and comparison.not_in_metadata %}<br>ไม่มีใน metadata: <span class="mono">{{ comparison.not_in_metadata|join(', ') }}</span>{% endif %}
+  {% if comparison and comparison.count_mismatches %}<br>จำนวนแถวไม่ตรง: <span class="mono">{{ comparison.count_mismatches|join(', ') }}</span>{% endif %}
+</div>{% endif %}
+<div class="explorer-layout">
+  {% set populated = tables|rejectattr('row_count', 'equalto', 0)|list %}
+  {% set empty = tables|selectattr('row_count', 'equalto', 0)|list %}
+  {% set missing = comparison.missing_in_sqlite if comparison else [] %}
+  <aside class="explorer-sidebar" aria-label="รายการตาราง">
+    <details class="explorer-sidebar-panel" open data-explorer-sidebar>
+      <summary>รายการตาราง <span class="muted">({{ tables|length }})</span></summary>
+      {% if tables or missing %}
+      <div class="explorer-sidebar-tools">
+        <label class="visually-hidden" for="explorer-table-search">ค้นหาตาราง</label>
+        <input id="explorer-table-search" class="explorer-search" type="search" placeholder="ค้นหาชื่อตาราง…" autocomplete="off" hidden>
+        <p id="explorer-search-status" class="explorer-search-status muted" role="status" aria-live="polite"></p>
+      </div>
+      {% endif %}
+      {% macro table_link(t) -%}
+      <a data-explorer-table="{{ t.name }}" class="explorer-table-link{% if t.name == selected_table %} active{% endif %}" href="{{ url_for('explore', table=t.name) }}#table-detail"{% if t.name == selected_table %} aria-current="page"{% endif %}>
+        <span class="mono">{{ t.name }}</span>
+        {% if t.metadata_count is none %}<small class="flag">ไม่อยู่ใน metadata</small>{% elif not t.count_matches_metadata %}<small class="flag" title="metadata ระบุ {{ t.metadata_count }} แถว">{{ t.row_count }} (ไม่ตรง)</small>{% else %}<small>{{ "{:,}".format(t.row_count) }}</small>{% endif %}
+      </a>
+      {%- endmacro %}
+      {% if populated %}<details class="explorer-table-group" open>
+        <summary>มีข้อมูล <span class="muted">({{ populated|length }})</span></summary>
+        <div class="explorer-table-links">{% for t in populated %}{{ table_link(t) }}{% endfor %}</div>
+      </details>{% endif %}
+      {% if empty %}<details class="explorer-table-group"{% if not populated or selected_table in empty|map(attribute='name') %} open{% endif %}>
+        <summary>ตารางว่าง <span class="muted">({{ empty|length }})</span></summary>
+        <div class="explorer-table-links">{% for t in empty %}{{ table_link(t) }}{% endfor %}</div>
+      </details>{% endif %}
+      {% if missing %}<details class="explorer-table-group missing" open>
+        <summary>ไม่มีใน SQLite <span class="muted">({{ missing|length }})</span></summary>
+        <div class="explorer-table-links">
+          {% for name in missing %}<span data-explorer-table="{{ name }}" class="explorer-table-link missing" title="ตารางนี้อยู่ใน metadata แต่ไม่พบใน SQLite"><span class="mono">{{ name }}</span><small>metadata {{ dataset.tables[name] }}</small></span>{% endfor %}
+        </div>
+      </details>{% endif %}
+      {% if not tables and not missing %}<p class="muted">Dataset นี้ไม่มีตาราง</p>{% endif %}
+    </details>
+  </aside>
+  <div class="explorer-main">
+
+{% if error and not sqlite_unreadable %}<div class="notice danger" role="alert">{{ error }}</div>{% endif %}
+
+{% if selected_table and columns %}
+<div class="explorer-selection" id="table-detail">
+  <div><p class="eyebrow">ตารางที่เลือก</p><h2 class="mono">{{ selected_table }}</h2><span class="muted">{{ columns|length }} ฟิลด์{% if row_page %} · {{ "{:,}".format(row_page.total_rows) }} แถว{% if row_page.filter_field %} ตามที่กรอง{% endif %}{% endif %}</span></div>
+  <form class="explorer-switcher" method="get" action="{{ url_for('explore') }}#table-detail" data-explorer-switcher>
+    <label for="explorer-switch-table">เปลี่ยนตาราง</label>
+    <select id="explorer-switch-table" name="table">
+      {% for t in populated + empty %}<option value="{{ t.name }}"{% if t.name == selected_table %} selected{% endif %}>{{ t.name }}{% if t.row_count == 0 %} (ว่าง){% endif %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">เปิด</button>
+  </form>
+</div>
+<details class="panel explorer-panel">
+  <summary>ฟิลด์และชนิดข้อมูล <span class="muted">({{ columns|length }})</span></summary>
+  <div class="table-scroll"><table class="explorer-table">
+    <thead><tr><th>#</th><th>ฟิลด์</th><th>ชนิดใน SQLite</th><th>ชนิด DBF</th><th>ความยาว</th><th>ทศนิยม</th></tr></thead>
+    <tbody>
+    {% for c in columns %}
+      <tr><td>{{ loop.index }}</td><td class="mono">{{ c.name }}</td><td>{{ c.declared_type or '-' }}</td><td>{{ c.dbf_type or '-' }}</td><td>{{ c.length if c.length is not none else '-' }}</td><td>{{ c.decimal_count if c.decimal_count is not none else '-' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">จำนวนเงินเก็บเป็น TEXT เพื่อรักษาทศนิยม; ความหมายของฟิลด์ยังต้องอ้างอิง Data Dictionary ที่ยืนยันแล้ว</p>
+</details>
+
+<details class="panel explorer-panel" open>
+  <summary>ตัวอย่างข้อมูล</summary>
+  <form class="form-grid explorer-filter" method="get" action="{{ url_for('explore') }}#table-detail">
+    <input type="hidden" name="table" value="{{ selected_table }}">
+    <label>กรองตามฟิลด์
+      <select name="field">
+        <option value="">— ไม่กรอง —</option>
+        {% for c in columns %}<option value="{{ c.name }}" {% if c.name == filter_field %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>มีข้อความ <input type="text" name="q" value="{{ filter_value }}" maxlength="100"></label>
+    <label>แถวต่อหน้า
+      <select name="page_size">
+        {% for size in (25, 50, 100) %}<option value="{{ size }}" {% if row_page and row_page.page_size == size %}selected{% endif %}>{{ size }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">แสดง</button>
+    {% if filter_field or filter_value %}<a class="button secondary" href="{{ url_for('explore', table=selected_table) }}#table-detail">ล้างตัวกรอง</a>{% endif %}
+  </form>
+
+  {% if row_page %}
+    {% for note in row_page.notes %}<div class="notice warning">{{ note }}</div>{% endfor %}
+    {% set base = {'table': selected_table, 'page_size': row_page.page_size} %}
+    {% if row_page.filter_field %}{% set _ = base.update({'field': row_page.filter_field, 'q': row_page.filter_value}) %}{% endif %}
+    {% macro pager() -%}
+    <nav class="pager" aria-label="แบ่งหน้า">
+      {% if row_page.page > 1 %}<a class="button secondary" href="{{ url_for('explore', page=row_page.page - 1, **base) }}#table-detail">← ก่อนหน้า</a>{% endif %}
+      <span>หน้า {{ row_page.page }} / {{ row_page.page_count }}</span>
+      {% if row_page.page < row_page.page_count %}<a class="button secondary" href="{{ url_for('explore', page=row_page.page + 1, **base) }}#table-detail">ถัดไป →</a>{% endif %}
+    </nav>
+    {%- endmacro %}
+    <div class="explorer-rows-head">
+      <p class="muted">แสดงแถว {{ row_page.first_row_number }}–{{ row_page.last_row_number }} จาก {{ row_page.total_rows }}{% if row_page.filter_field %} (กรอง {{ row_page.filter_field }} มีข้อความที่ระบุ){% endif %}</p>
+      {% if row_page.page_count > 1 %}{{ pager() }}{% endif %}
+    </div>
+    {% if not row_page.rows %}
+      <p class="muted">ไม่มีข้อมูลในตาราง{% if row_page.filter_field %}ตามเงื่อนไขที่กรอง{% endif %}</p>
+    {% else %}
+    <div class="table-scroll"><table class="explorer-table">
+      <thead><tr><th title="SQLite rowid: ลำดับ active ที่นำเข้า ไม่ใช่ physical record number ของ DBF">rowid{% if row_page.row_id_alias and row_page.row_id_alias != 'rowid' %} <small class="mono">({{ row_page.row_id_alias }})</small>{% endif %}</th>{% for name in row_page.columns %}<th class="mono">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in row_page.rows %}
+        <tr><td>{% if row_page.row_id_alias %}{{ row_page.row_ids[loop.index0] }}{% else %}<span class="muted">—</span>{% endif %}</td>{% for value in row %}{% if value is none %}<td class="null">NULL</td>{% else %}<td>{{ value }}</td>{% endif %}{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+    {{ pager() }}
+  {% endif %}
+</details>
+{% elif not error %}
+<section class="panel explorer-empty-state" id="table-detail"><h2>เลือกตารางเพื่อดูรายละเอียด</h2><p class="muted">เลือกจากรายการตาราง{% if tables %} หรือพิมพ์ชื่อในช่องค้นหา{% endif %} เพื่อดูฟิลด์ ชนิดข้อมูล และตัวอย่างข้อมูลแบบแบ่งหน้า</p></section>
+{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

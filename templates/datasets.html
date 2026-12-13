@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}ชุดข้อมูล · CATS Next{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Dataset Manager</p><h1>เลือกชุดข้อมูล</h1></div></div>
+<p class="lead">แสดงเฉพาะ snapshot ที่นำเข้าสำเร็จและมี metadata ครบ การเลือกชุดข้อมูลไม่แก้ไฟล์ต้นทาง</p>
+{% if not datasets %}<div class="notice">ยังไม่มี Dataset ที่พร้อมใช้ โปรดนำเข้าด้วย CLI ตามคู่มือ แล้วโหลดหน้านี้อีกครั้ง</div>{% endif %}
+<div class="cards">
+{% for dataset in datasets %}
+<section class="panel card">
+  <div class="page-heading"><h2>{{ dataset.display_name }}</h2>{% if current_dataset and current_dataset.dataset_id == dataset.dataset_id %}<span class="badge success">กำลังใช้งาน</span>{% endif %}</div>
+  <dl class="details compact">
+    <dt>Dataset ID</dt><dd>{{ dataset.dataset_id }}</dd>
+    <dt>ระบบต้นทาง</dt><dd>{{ dataset.source_system }}</dd>
+    <dt>ประเภทข้อมูล</dt><dd>{{ dataset.metadata.get('data_classification', 'ยังไม่ระบุ') }}{% if dataset.metadata.get('data_classification') != 'approved-training' %} · ยังไม่ยืนยันสำหรับงานสอบบัญชี{% endif %}</dd>
+    {% if dataset.metadata.get('data_classification') in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}<dt>ความเป็นส่วนตัว</dt><dd><span class="privacy-callout">ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งชุดนี้ให้ AI ภายนอก</span></dd>{% endif %}
+    <dt>Snapshot</dt><dd class="mono">{{ dataset.snapshot_id }}</dd>
+    <dt>นำเข้าเมื่อ</dt><dd>{{ dataset.imported_at }}</dd>
+    <dt>ตาราง / รายการ</dt><dd>{{ dataset.table_count }} / {{ dataset.row_count }}</dd>
+    {% set v = verification.get(dataset.dataset_id) if verification else none %}
+    <dt>ตรวจรับทางเทคนิค</dt><dd>{% if v and v.state == 'passed' %}<span class="badge success">ผ่าน</span>{% elif v and v.state == 'failed' %}<span class="badge danger">ไม่ผ่าน</span>{% elif v and v.state == 'stale' %}<span class="badge warning">ผลตรวจเก่า</span>{% elif v and v.state == 'invalid' %}<span class="badge warning">อ่านผลตรวจไม่ได้</span>{% else %}<span class="badge warning">ยังไม่ตรวจ</span>{% endif %} <small class="muted">ยอดบัญชียังรอยืนยัน</small></dd>
+  </dl>
+  <form method="post" action="{{ url_for('select_dataset') }}"><input type="hidden" name="dataset_id" value="{{ dataset.dataset_id }}"><button type="submit">เลือกชุดนี้</button></form>
+</section>
+{% endfor %}
+</div>
+{% if current_dataset %}<form method="post" action="{{ url_for('clear_dataset') }}"><button type="submit" class="secondary">ยกเลิกการเลือก</button></form>{% endif %}
+{% endblock %}

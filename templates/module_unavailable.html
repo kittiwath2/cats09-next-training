@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Dataset ไม่รองรับ · CATS Next{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ module.category_label }}</p><h1>{{ module.name }}</h1></div><span class="badge warning">Dataset ไม่รองรับ</span></div>
+<div class="notice danger" role="alert">โมดูลนี้ไม่รองรับระบบต้นทาง <strong>{{ dataset.source_system }}</strong> ของ Dataset ที่เลือก ({{ dataset.display_name }}) จึงไม่รันการตรวจสอบ</div>
+<section class="panel">
+  <h2>รายละเอียดความเข้ากันได้</h2>
+  <dl class="details compact">
+    <dt>โมดูล</dt><dd>{{ module.id }} · v{{ module.version }}</dd>
+    <dt>ระบบที่รองรับ</dt><dd>{{ module.supported_sources|join(', ') }}</dd>
+  </dl>
+  <p class="action-row"><a class="button" href="{{ url_for('datasets') }}">เลือก Dataset อื่น</a> <a class="button secondary" href="{{ url_for('modules') }}">ดูสถานะโมดูล</a></p>
+</section>
+{% endblock %}

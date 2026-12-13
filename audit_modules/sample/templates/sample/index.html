@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}ตัวอย่างเทคนิค · CATS Next{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Working Example</p><h1>ตรวจค่าว่างในฟิลด์</h1></div>
+  <span class="badge warning">ตัวอย่างทางเทคนิค ไม่ใช่เกณฑ์สอบบัญชีที่อนุมัติ</span>
+</div>
+<p class="lead">เลือกตารางและฟิลด์จากโครงสร้าง SQLite ที่นำเข้าแล้ว ระบบนับค่า NULL หรือข้อความที่มีแต่ช่องว่างโดยไม่แก้ข้อมูลต้นทาง</p>
+{% if not dataset %}
+<div class="notice">ยังไม่ได้เลือก Dataset ที่พร้อมใช้ <a href="{{ url_for('datasets') }}">ไปหน้าชุดข้อมูล</a></div>
+{% else %}
+<section class="panel">
+  <p><strong>Dataset:</strong> {{ dataset.display_name }} <span class="muted">({{ dataset.dataset_id }}, snapshot {{ dataset.snapshot_id }})</span> · ประเภทข้อมูล: {{ dataset.metadata.get('data_classification', 'ยังไม่ระบุ') }}</p>
+  {% if not tables %}<div class="notice">Dataset นี้ไม่มีตารางที่ตรวจได้ จึงยังไม่มีผลการตรวจสอบ</div>{% endif %}
+  <form method="get" class="form-grid">
+    <label>ตาราง
+      <select name="table" onchange="this.form.submit()">
+        <option value="">เลือกตาราง</option>
+        {% for table in tables %}<option value="{{ table }}" {% if table == selected_table %}selected{% endif %}>{{ table }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>ฟิลด์
+      <select name="field">
+        <option value="">เลือกฟิลด์</option>
+        {% for field in fields %}<option value="{{ field }}" {% if field == selected_field %}selected{% endif %}>{{ field }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" {% if not tables %}disabled{% endif %}>รันตัวอย่าง</button>
+  </form>
+</section>
+{% if error %}<div class="notice danger">{{ error }}</div>{% endif %}
+{% if result %}
+<section class="panel">
+  <div class="page-heading"><h2>ผลการตรวจสอบ</h2><span class="badge">{{ result.status }}</span></div>
+  <div class="metrics">
+    <div><strong>{{ result.in_scope_count }}</strong><span>รายการในขอบเขต</span></div>
+    <div><strong>{{ result.tested_count }}</strong><span>รายการที่ตรวจได้</span></div>
+    <div><strong>{{ result.exception_count }}</strong><span>รายการที่เข้าเงื่อนไข</span></div>
+    <div><strong>{{ result.untestable_count }}</strong><span>รายการที่ตรวจไม่ได้</span></div>
+  </div>
+  {% if result.status == 'insufficient_data' %}<div class="notice warning">ไม่มีข้อมูลในตารางที่เลือก จึงสรุปว่าไม่พบข้อผิดปกติไม่ได้</div>{% endif %}
+  <dl class="details">
+    <dt>วัตถุประสงค์</dt><dd>{{ result.objective }}</dd>
+    <dt>เงื่อนไข</dt><dd>{{ result.rule }}</dd>
+    <dt>ขอบเขต</dt><dd>{{ result.scope }}</dd>
+    <dt>โมดูล / เวอร์ชัน</dt><dd>{{ result.module_id }} / {{ result.module_version }}</dd>
+    <dt>Dataset / Snapshot</dt><dd>{{ result.dataset_id }} / {{ result.snapshot_id }}</dd>
+    <dt>เวลารัน (UTC)</dt><dd>{{ result.run_at }}</dd>
+  </dl>
+  {% if result.source_identifiers %}<h3>SQLite rowid ตัวอย่าง (ไม่ใช่ DBF record number)</h3><p class="mono">{{ result.source_identifiers|join(', ') }}</p>{% endif %}
+  <h3>ข้อจำกัด</h3><ul>{% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+<section class="panel">
+  <h2>ส่งออกผล</h2>
+  <div class="notice warning"><strong>{{ technical_label }}</strong> — ป้ายนี้อยู่ในไฟล์ที่ส่งออกด้วย</div>
+  <p>ไฟล์มีสรุปผล (โมดูล, Dataset/Snapshot, เวลารัน, พารามิเตอร์, กฎ, ขอบเขต, สถานะ, จำนวน, ข้อจำกัด) และรายการ SQLite rowid ที่เข้าเงื่อนไข การดาวน์โหลดจะรันตรวจซ้ำบน snapshot เดิม จึงมีเวลารันของตัวเอง</p>
+  {% if result.exception_count > export_max_rows %}
+  <div class="notice warning">ไฟล์จะส่งออกรายการได้ <strong>{{ '{:,}'.format(export_max_rows) }}</strong> จากทั้งหมด <strong>{{ '{:,}'.format(result.exception_count) }}</strong> รายการ (เพดานต่อไฟล์) จำนวนที่ส่งออกจริงระบุไว้ในไฟล์</div>
+  {% elif result.status != 'completed_with_exception' %}
+  <p class="muted">ไม่มีรายการที่เข้าเงื่อนไข ไฟล์จะมีเฉพาะสรุปผล{% if result.status == 'insufficient_data' %} (ข้อมูลไม่พอ ห้ามตีความว่าไม่พบข้อผิดปกติ){% endif %}</p>
+  {% endif %}
+  <p>
+    <a class="button" href="{{ url_for('.export', table=selected_table, field=selected_field, format='csv') }}">ดาวน์โหลด CSV</a>
+    <a class="button secondary" href="{{ url_for('.export', table=selected_table, field=selected_field, format='xlsx') }}">ดาวน์โหลด Excel</a>
+  </p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

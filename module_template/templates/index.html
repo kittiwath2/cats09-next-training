@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ module.name }} · CATS Next{% endblock %}
+{% block content %}
+{# `module` is this module's manifest (name, category_label, version, supported_sources). #}
+<div class="page-heading"><div><p class="eyebrow">{{ module.category_label }} · v{{ module.version }}</p><h1>{{ module.name }}</h1></div></div>
+{% if not dataset %}<div class="notice">เลือก Dataset ก่อนเปิดโมดูล</div>{% else %}
+<section class="panel"><p>Dataset: {{ dataset.display_name }}</p><p>ผลจากโมดูล: <span class="mono">{{ result.module_id }} v{{ result.module_version }}</span></p><p>สถานะ: <strong>{{ result.status }}</strong></p><ul>{% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

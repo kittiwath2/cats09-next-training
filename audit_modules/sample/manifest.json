@@ -1,0 +1,11 @@
+{
+  "id": "sample-completeness",
+  "name": "ตัวอย่างเทคนิค: ตรวจค่าว่างในฟิลด์",
+  "category": "sample",
+  "description": "ตัวอย่างการอ่านข้อมูลแบบ read-only และรายงานผล ไม่ใช่เกณฑ์สอบบัญชีที่อนุมัติ",
+  "version": "0.1.0",
+  "route": "/audit/sample/completeness",
+  "entrypoint": "routes:blueprint",
+  "supported_sources": ["mem-loan-1.9", "synthetic-demo"],
+  "enabled": true
+}

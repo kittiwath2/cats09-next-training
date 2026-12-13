@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Starter Platform</p><h1>ภาพรวมการตรวจสอบ</h1></div><span class="badge">v0.1.0 dev</span></div>
+<p class="lead">เลือกชุดข้อมูลที่ผ่านการนำเข้าแล้ว จากนั้นเปิดเครื่องมือตรวจสอบที่รองรับ โครงนี้เป็นพื้นที่พัฒนาและทดสอบก่อนอบรม</p>
+<div class="cards">
+  <section class="panel card"><p class="eyebrow">Dataset</p><h2>{{ datasets|length }} ชุดพร้อมใช้</h2><p>แสดงเฉพาะชุดที่ metadata ระบุสถานะ ready และมี SQLite ครบ</p><a class="action" href="{{ url_for('datasets') }}">จัดการการเลือกชุดข้อมูล →</a></section>
+  <section class="panel card"><p class="eyebrow">Module Registry</p><h2>{{ navigation_modules|length }} โมดูลเปิดใช้</h2><p>เมนูถูกอ่านจาก manifest ใน source code เมื่อเริ่มแอป</p><a class="action" href="{{ url_for('about') }}">อ่านแนวทางพัฒนา →</a></section>
+</div>
+<section class="panel"><h2>เครื่องมือตรวจสอบ</h2>
+  {% if not navigation_modules %}<p class="muted">ยังไม่มีโมดูลที่เปิดใช้งาน</p>{% endif %}
+  <div class="module-list">
+  {% for module in navigation_modules %}
+    <div class="module-item"><div><h3>{{ module.name }}</h3><p>{{ module.description }}</p><small>{{ module.category }} · v{{ module.version }} · {{ module.supported_sources|join(', ') }}</small></div>
+      {% if current_dataset and module.supports(current_dataset.source_system) %}<a class="button" href="{{ module.route }}/">เปิดโมดูล</a>
+      {% elif current_dataset %}<span class="badge warning">Dataset ไม่รองรับ</span>
+      {% else %}<a class="button secondary" href="{{ url_for('datasets') }}">เลือก Dataset</a>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% if registry_errors %}<section class="panel"><h2>โมดูลที่โหลดไม่สำเร็จ</h2><ul>{% for error in registry_errors %}<li class="mono">{{ error }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

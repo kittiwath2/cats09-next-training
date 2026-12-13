@@ -1,0 +1,6 @@
+{
+  "manifest_version": "1",
+  "main_repository": "Thichaz/cats-next",
+  "training_repository": "Thichaz/cats-next-training",
+  "releases": []
+}

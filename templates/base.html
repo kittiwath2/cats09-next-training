@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CATS Next{% endblock %}</title>
+  <script src="{{ url_for('static', filename='preferences.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='layout.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+  {% set active_module = navigation_modules|selectattr('blueprint_name', 'equalto', request.blueprint)|first if request.blueprint else none %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span class="brand-text">CATS <b>Next</b><small>Starter</small></span>
+      </a>
+      <nav class="primary-nav" aria-label="เมนูหลัก">
+        <a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>ภาพรวม</a>
+        <a href="{{ url_for('datasets') }}"{% if request.endpoint == 'datasets' %} aria-current="page"{% endif %}>ชุดข้อมูล</a>
+        <a href="{{ url_for('explore') }}"{% if request.endpoint == 'explore' %} aria-current="page"{% endif %}>สำรวจข้อมูล</a>
+        <details class="nav-modules{% if active_module %} current{% endif %}" data-nav-dropdown>
+          <summary>เครื่องมือตรวจสอบ{% if navigation_modules %} <span class="nav-count">{{ navigation_modules|length }}</span>{% endif %}</summary>
+          <div class="nav-menu">
+            {% if navigation_groups %}
+              {% for group in navigation_groups %}
+              <div class="nav-section">
+              <span class="nav-group">{{ group.label }}</span>
+                {% for module in group.modules %}
+                {% set unsupported = current_dataset and not module.supports(current_dataset.source_system) %}
+                <a href="{{ module.route }}/" class="nav-module{% if unsupported %} muted{% endif %}"{% if unsupported %} title="Dataset ที่เลือกไม่รองรับโมดูลนี้"{% endif %}{% if active_module and active_module.id == module.id %} aria-current="page"{% endif %}>{{ module.name }}{% if unsupported %} <small>(ไม่รองรับ)</small>{% endif %}</a>
+                {% endfor %}
+              </div>
+              {% endfor %}
+            {% else %}<span class="nav-empty">ยังไม่มีโมดูลที่เปิดใช้</span>{% endif %}
+          </div>
+        </details>
+        <a href="{{ url_for('modules') }}"{% if request.endpoint == 'modules' %} aria-current="page"{% endif %}>สถานะโมดูล</a>
+        <a href="{{ url_for('about') }}"{% if request.endpoint == 'about' %} aria-current="page"{% endif %}>เอกสารและเวอร์ชัน</a>
+      </nav>
+      <div class="topbar-tools">
+        <span class="environment" title="ทำงานในเครื่อง Local เท่านั้น"><span class="env-dot" aria-hidden="true"></span>Local · 127.0.0.1</span>
+        <details class="display-prefs" data-nav-dropdown data-display-prefs>
+          <summary class="display-prefs-trigger" aria-label="ตั้งค่าการแสดงผล ธีมสี พาเลทสี ฟอนต์ และขนาดตัวอักษร">
+            <svg class="display-prefs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>การแสดงผล</span>
+          </summary>
+          <div class="display-prefs-menu" role="region" aria-label="ตั้งค่าการแสดงผล">
+            <div class="prefs-group" role="group" aria-labelledby="prefs-theme-label">
+              <p class="prefs-label" id="prefs-theme-label">ธีมสี</p>
+              <div class="prefs-options">
+                <button type="button" class="prefs-btn" data-theme-choice="system" aria-pressed="true">ตามระบบ</button>
+                <button type="button" class="prefs-btn" data-theme-choice="classic" aria-pressed="false">สว่างโทนเดิม</button>
+                <button type="button" class="prefs-btn" data-theme-choice="light" aria-pressed="false">สว่างโทนใหม่</button>
+                <button type="button" class="prefs-btn" data-theme-choice="dark" aria-pressed="false">มืด</button>
+              </div>
+            </div>
+            <div class="prefs-group" role="group" aria-labelledby="prefs-palette-label">
+              <p class="prefs-label" id="prefs-palette-label">พาเลทสี</p>
+              <div class="prefs-options prefs-palettes">
+                <button type="button" class="prefs-btn prefs-palette-btn" data-palette-choice="teal" aria-pressed="true"><span class="palette-swatch swatch-teal" aria-hidden="true"></span><span>Teal เดิม</span></button>
+                <button type="button" class="prefs-btn prefs-palette-btn" data-palette-choice="ocean" aria-pressed="false"><span class="palette-swatch swatch-ocean" aria-hidden="true"></span><span>Ocean Blue</span></button>
+                <button type="button" class="prefs-btn prefs-palette-btn" data-palette-choice="jade" aria-pressed="false"><span class="palette-swatch swatch-jade" aria-hidden="true"></span><span>Jade Green</span></button>
+                <button type="button" class="prefs-btn prefs-palette-btn" data-palette-choice="plum" aria-pressed="false"><span class="palette-swatch swatch-plum" aria-hidden="true"></span><span>Plum</span></button>
+                <button type="button" class="prefs-btn prefs-palette-btn" data-palette-choice="persimmon" aria-pressed="false"><span class="palette-swatch swatch-persimmon" aria-hidden="true"></span><span>Warm Persimmon</span></button>
+              </div>
+            </div>
+            <div class="prefs-group" role="group" aria-labelledby="prefs-font-family-label">
+              <p class="prefs-label" id="prefs-font-family-label">รูปแบบฟอนต์</p>
+              <div class="prefs-options prefs-families">
+                <button type="button" class="prefs-btn font-preview-plex" data-font-family-choice="plex" aria-pressed="true">IBM Plex Thai</button>
+                <button type="button" class="prefs-btn font-preview-sarabun" data-font-family-choice="sarabun" aria-pressed="false">Sarabun (มีหัว)</button>
+                <button type="button" class="prefs-btn font-preview-noto" data-font-family-choice="noto" aria-pressed="false">Noto Sans Thai</button>
+                <button type="button" class="prefs-btn font-preview-system" data-font-family-choice="system" aria-pressed="false">ฟอนต์ระบบ</button>
+              </div>
+            </div>
+            <div class="prefs-group" role="group" aria-labelledby="prefs-font-label">
+              <p class="prefs-label" id="prefs-font-label">ขนาดตัวอักษร</p>
+              <div class="prefs-options prefs-sizes">
+                <button type="button" class="prefs-btn" data-font-choice="sm" aria-pressed="false">เล็ก</button>
+                <button type="button" class="prefs-btn" data-font-choice="md" aria-pressed="true">ปกติ</button>
+                <button type="button" class="prefs-btn" data-font-choice="lg" aria-pressed="false">ใหญ่</button>
+                <button type="button" class="prefs-btn" data-font-choice="xl" aria-pressed="false">ใหญ่มาก</button>
+              </div>
+            </div>
+            <div class="prefs-footer">
+              <button type="button" class="button secondary prefs-reset" data-prefs-reset>คืนค่าเริ่มต้น</button>
+            </div>
+            <p class="visually-hidden" role="status" aria-live="polite" data-prefs-status></p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <main class="main" id="main-content">
+      {% if current_dataset %}
+      <div class="dataset-strip">
+        <span class="dataset-strip-dot" aria-hidden="true"></span>
+        <span class="dataset-strip-label">ชุดข้อมูล</span>
+        <strong>{{ current_dataset.display_name }}</strong>
+        <span class="muted dataset-strip-meta" tabindex="0" aria-label="ระบบต้นทางและ Snapshot ID">{{ current_dataset.source_system }} · {{ current_dataset.snapshot_id }}</span>
+      </div>
+      {% else %}
+      <div class="dataset-strip empty">
+        <span class="dataset-strip-dot" aria-hidden="true"></span>
+        <span>ยังไม่ได้เลือกชุดข้อมูลที่พร้อมใช้</span>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <footer>ตัวอย่างพัฒนา · ผลตรวจสอบต้องให้ผู้สอบบัญชีพิจารณา · ไม่ใช้ข้อมูลจริงโดยไม่ได้รับอนุญาต</footer>
+  <script src="{{ url_for('static', filename='layout.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
