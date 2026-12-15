@@ -3,6 +3,7 @@
 อ่าน README.md, training/docs/getting-started.md, docs/architecture.md, docs/module-development.md และ docs/workshop-two-repo-workflow.md §5–§8 ก่อนแก้ไฟล์
 
 - ทำงานใน branch ของทีม (`team-NN/<งาน>`) และโฟลเดอร์ของทีม; ไฟล์กลางแก้เมื่อ Integration Lead อนุญาตใน issue; ส่งงานผ่าน PR เข้า `main`
+- ก่อนเริ่มงานและก่อน PR ทำตาม [ขั้นตอนทำงานของทีม](training/docs/core-team-development-workflow.md): working tree สะอาด, `git fetch origin --tags`, `git pull --ff-only` บน `main`, `git merge main` เข้า branch ทีม, tests สองโหมด. ห้าม force push
 - เมนูโมดูลต้องมาจาก manifest ใช้ UI กลางและ Data Access ส่วนกลางแบบ read-only
 - ห้ามกำหนด path ของ Dataset ในโมดูล ห้ามฝัง credential ข้อมูลจริง ข้อมูลส่วนบุคคล หรือข้อมูลสหกรณ์ลง Git
 - ใช้ข้อมูลสังเคราะห์ (`python -m scripts.create_synthetic_dataset` และ fixture ใน tests); ห้ามส่ง Dataset วงจำกัดหรือค่าจากหน้าเว็บไปบริการ AI ภายนอก หรือให้ agent อ่านไฟล์ใน `local_data/` โดยไม่จำเป็น
