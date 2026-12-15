@@ -13,7 +13,7 @@ Repo นี้เป็นชุดอบรมที่คัดจากโค
 
 1. [เริ่มต้นใช้งาน](training/docs/getting-started.md): ติดตั้งจาก tag ที่ประกาศ แล้ว [รับแพ็กเกจ Dataset อบรมที่แจก](training/docs/dataset-package.md) (ตรวจ SHA-256 → รับผ่านหน้าชุดข้อมูล → verifier และความสัมพันธ์) จากนั้นเปิดแอป
 2. คู่มือติดตั้งและตรวจรับแบบมีภาพประกอบ: [อ่านบน GitHub (Markdown)](training/docs/core-team-setup.md) · [ดาวน์โหลด PDF](training/docs/core-team-setup.pdf)
-3. [ขั้นตอนทำงานของทีม](training/docs/core-team-development-workflow.md): รับรุ่นใหม่เข้า branch ทีมก่อนเริ่มงาน และตรวจก่อนเปิด PR
+3. [ขั้นตอนทำงานของทีม](training/docs/core-team-development-workflow.md): ตั้งแต่ก่อนวันอบรม เริ่มงาน พัฒนาโมดูล จนส่ง PR
 4. [คู่มือบริหารสองเรโป](docs/workshop-two-repo-workflow.md) (รายละเอียดหลัก):
    - หัวข้อ 7: clone, branch ของทีม, commit และ PR
    - หัวข้อ 5: งานดิก
