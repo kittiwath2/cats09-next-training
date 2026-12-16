@@ -103,6 +103,9 @@
         <span class="dataset-strip-dot" aria-hidden="true"></span>
         <span class="dataset-strip-label">ชุดข้อมูล</span>
         <strong>{{ current_dataset.display_name }}</strong>
+        {% if current_dataset.metadata.get('data_classification') == agency_raw_classification %}
+        <span class="badge danger">{{ agency_raw_label }}</span>
+        {% endif %}
         <span class="muted dataset-strip-meta" tabindex="0" aria-label="ระบบต้นทางและ Snapshot ID">{{ current_dataset.source_system }} · {{ current_dataset.snapshot_id }}</span>
       </div>
       {% else %}

@@ -1,0 +1,130 @@
+{# Step 5 of the DBF/FPT import: post-import checks. Counts and statuses only; no record value, total or source path. #}
+{% set res = active_job.result %}
+{% set tv = res.technical_verification %}
+{% set nt = res.numeric_totals %}
+{% set rel = res.relationships %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">นำเข้า DBF/FPT · ขั้นที่ 5 ผลตรวจ · {% if res.mode == 'agency_raw' %}โหมด 1 ข้อมูลหน่วยงานสำหรับตรวจสอบ{% else %}โหมด 2 ชุดข้อมูลปกปิดตามนโยบาย{% endif %}</p>
+    <h2 id="intake-result-title">เพิ่มชุดข้อมูล {{ res.display_name }} (<span class="mono">{{ res.dataset_id }}</span>) แล้ว</h2>
+  </div>
+  {% if res.mode == 'agency_raw' %}<span class="badge danger">คงค่าต้นทาง · พื้นที่ส่วนตัว</span>{% else %}<span class="badge warning">รอตรวจ · ยังไม่อนุมัติให้แจก</span>{% endif %}
+</div>
+
+{% if res.mode == 'agency_raw' %}
+<div class="notice danger" role="alert"><strong>{{ res.status_label }}</strong> — เก็บนอก Git/พื้นที่ทำงาน AI และเห็นได้เฉพาะเมื่อปลดล็อกข้อมูลหน่วยงาน ห้ามส่งข้อมูล ภาพหน้าจอ หรือไฟล์ผลลัพธ์ให้บริการ AI ภายนอก</div>
+{% else %}
+<div class="notice warning" role="alert"><strong>{{ res.status_label }}</strong> — ผ่านการปกปิดตาม policy <span class="mono">{{ res.policy.name }}</span> (digest <span class="mono">{{ res.policy.digest[:16] }}</span>) แต่ไม่ใช่ข้อมูลนิรนาม ประเภทข้อมูล <span class="mono">{{ res.data_classification }}</span></div>
+{% endif %}
+
+<div class="intake-verdict-grid">
+  <div class="intake-verdict-box tone-success">
+    <div class="intake-verdict-head">
+      <h3>ผลตรวจหลังนำเข้า (อัตโนมัติ)</h3>
+      <span class="badge success">verifier ผ่าน {{ tv.passed_checks }}/{{ tv.total_checks }}</span>
+    </div>
+    <dl class="details compact">
+      <dt>ตาราง / แถวนำเข้า</dt><dd>{{ res.table_count }} ตาราง · {{ "{:,}".format(res.row_count) }} แถว</dd>
+      <dt>โครงสร้าง (ส่วนหัว DBF ↔ SQLite)</dt><dd><span class="badge success">ตรง {{ res.schema|selectattr('status', 'equalto', 'matched')|list|length }}/{{ res.schema|length }} ตาราง</span></dd>
+      <dt>จำนวนแถว (ใช้งาน/ถูกลบ/นำเข้า)</dt><dd><span class="badge success">ตรง {{ res.row_counts|selectattr('status', 'equalto', 'matched')|list|length }}/{{ res.row_counts|length }} ตาราง</span></dd>
+      <dt>Hash</dt><dd>snapshot {{ res.hashes.snapshot_hash or '-' }} · ไม่เปลี่ยนระหว่างตรวจ {{ res.hashes.snapshot_unchanged or '-' }} · SHA-256 ของ DBF/memo ต้นทาง {{ res.hashes.source_files_hashed }} ไฟล์ตรงกันตั้งแต่ขั้นยืนยันจนนำเข้าเสร็จ {{ res.hashes.source_unchanged_during_import }}</dd>
+      <dt>Snapshot ID</dt><dd class="mono">{{ res.hashes.snapshot_id }}</dd>
+      <dt>ผลรวมฟิลด์ตัวเลข</dt><dd><span class="badge success">ตรง {{ nt.matched }}</span> <span class="badge {% if nt.mismatched %}danger{% else %}success{% endif %}">ไม่ตรง {{ nt.mismatched }}</span> <span class="badge warning">เทียบไม่ได้ตาม policy {{ nt.not_comparable }}</span></dd>
+      <dt>ความสัมพันธ์ตามดิก</dt><dd>นับได้ {{ rel.counted }} · เทียบไม่ได้ตาม policy {{ rel.not_comparable }} · ไม่มีตาราง/ฟิลด์ในชุดนี้ {{ rel.not_applicable }}</dd>
+      {% if res.transform_check %}
+      <dt>รูปแบบการแปลงตาม policy</dt><dd>{% if res.transform_check.violations == 0 %}<span class="badge success">0 ข้อผิดพลาด</span>{% else %}<span class="badge danger">{{ res.transform_check.violations }} ฟิลด์ไม่ตรง</span>{% endif %} · ฟิลด์ที่แปลง {{ res.transform_check.protected_fields }} · ฟิลด์ keep {{ res.transform_check.kept_fields }} (ไม่ได้ตรวจ privacy ของค่าที่ keep)</dd>
+      {% endif %}
+    </dl>
+    <p class="muted">{{ nt.disclaimer }}</p>
+
+    <details class="intake-checks-detail">
+      <summary>รายการ verifier ({{ tv.passed_checks }}/{{ tv.total_checks }})</summary>
+      <ul class="intake-check-list">
+        {% for c in tv.checks %}
+        <li><span class="badge {% if c.status == 'passed' %}success{% elif c.status == 'failed' %}danger{% else %}warning{% endif %}">{{ c.status }}</span> <span class="mono">{{ c.id }}</span> — {{ c.message }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+
+    <details class="intake-checks-detail">
+      <summary>โครงสร้างและจำนวนแถวรายตาราง ({{ res.row_counts|length }} ตาราง)</summary>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>ตาราง</th><th>ฟิลด์ DBF/SQLite</th><th>ส่วนหัว DBF</th><th>ใช้งาน</th><th>ถูกลบ</th><th>นำเข้า</th><th>ผล</th></tr></thead>
+          <tbody>
+            {% set schema_by_table = {} %}
+            {% for s in res.schema %}{% set _ = schema_by_table.update({s.table: s}) %}{% endfor %}
+            {% for t in res.row_counts %}
+            {% set s = schema_by_table.get(t.table) %}
+            <tr>
+              <td class="mono">{{ t.table }}</td>
+              <td>{% if s %}{{ s.source_fields }}/{{ s.sqlite_fields }}{% else %}-{% endif %}</td>
+              <td>{{ t.header_records }}</td>
+              <td>{{ t.active }}</td>
+              <td>{{ t.deleted }}</td>
+              <td>{{ t.imported }}</td>
+              <td>{% if t.status == 'matched' and (not s or s.status == 'matched') %}<span class="badge success">ตรง</span>{% else %}<span class="badge danger">ไม่ตรง</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="intake-checks-detail">
+      <summary>ผลรวมฟิลด์ตัวเลขรายฟิลด์ (ไม่แสดงยอด)</summary>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>ตาราง.ฟิลด์</th><th>ชนิด</th><th>ผล</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>
+            {% for n in nt.entries %}
+            <tr>
+              <td class="mono">{{ n.table }}.{{ n.field }}</td>
+              <td>{{ n.dbf_type }}</td>
+              <td>{% if n.status == 'matched' %}<span class="badge success">ตรง</span>{% elif n.status == 'mismatched' %}<span class="badge danger">ไม่ตรง</span>{% else %}<span class="badge warning">เทียบไม่ได้</span>{% endif %}</td>
+              <td>{% if n.status == 'matched' %}ค่าที่ไม่ว่าง {{ "{:,}".format(n.non_null_rows) }} แถว{% else %}{{ n.reason }}{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">ไม่มีฟิลด์ตัวเลขชนิด N/F/Y/I/B</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="intake-checks-detail">
+      <summary>ความสัมพันธ์ตาม Data Dictionary (นับได้ {{ rel.counted }} · เทียบไม่ได้ {{ rel.not_comparable }})</summary>
+      <ul class="intake-check-list">
+        {% for r in rel.entries %}
+        <li>
+          {% if r.status == 'counted' %}<span class="badge info">นับได้</span>{% else %}<span class="badge warning">เทียบไม่ได้</span>{% endif %}
+          <span class="mono">{{ r.label }}</span>{% if r.dictionary_status %} <small class="muted">(ดิก: {{ r.dictionary_status }})</small>{% endif %}
+          {% if r.status == 'counted' %} · แถว {{ r.child_rows }}, มีคีย์ {{ r.child_keys }}, พบคู่ {{ r.matched }}, ไม่พบคู่ {{ r.unmatched }}{% else %} · {{ r.reason }}{% endif %}
+        </li>
+        {% else %}
+        <li>ไม่มีความสัมพันธ์ในดิกที่ใช้กับตารางของชุดนี้</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </div>
+
+  <div class="intake-verdict-box tone-warning">
+    <div class="intake-verdict-head">
+      <h3>ยังต้องให้คนยืนยัน</h3>
+      <span class="badge warning">ต้องให้คนยืนยัน</span>
+    </div>
+    <ul class="intake-manual-list">
+      <li>ผลรวมฟิลด์ตัวเลขยืนยันเพียงว่าค่าที่อ่านจาก DBF ถูกเก็บลง SQLite ครบ <strong>ไม่ใช่</strong>การรับรองสูตรบัญชีหรือยอดบัญชี</li>
+      <li>เทียบยอดควบคุมและรายงานจากระบบเดิม งวดบัญชี และความครบถ้วนของสำเนาไฟล์ด้วยตนเอง</li>
+      <li>"ไม่พบคู่" ในความสัมพันธ์อาจเป็นข้อมูลจริงของระบบเดิม ต้องให้ผู้ถือข้อมูลอธิบาย</li>
+      {% if res.mode == 'masked_policy' %}<li>ชุดนี้ยัง<strong>รอตรวจ</strong> ผู้ถือข้อมูลต้องตรวจค่าผลลัพธ์และอนุมัติก่อนใช้แจก (ดูคู่มือสร้าง/อนุมัติแพ็กเกจ)</li>{% endif %}
+    </ul>
+  </div>
+</div>
+
+<div class="action-row">
+  <form method="post" action="{{ url_for('select_dataset') }}">
+    <input type="hidden" name="dataset_id" value="{{ res.dataset_id }}">
+    <button type="submit">เลือกใช้งานชุดนี้</button>
+  </form>
+</div>

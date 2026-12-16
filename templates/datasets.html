@@ -1,27 +1,475 @@
 {% extends "base.html" %}
-{% block title %}ชุดข้อมูล · CATS Next{% endblock %}
+{% block title %}จัดการชุดข้อมูล · CATS Next{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='datasets.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='datasets.js') }}" defer></script>{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">Dataset Manager</p><h1>เลือกชุดข้อมูล</h1></div></div>
-<p class="lead">แสดงเฉพาะ snapshot ที่นำเข้าสำเร็จและมี metadata ครบ การเลือกชุดข้อมูลไม่แก้ไฟล์ต้นทาง</p>
-{% if not datasets %}<div class="notice">ยังไม่มี Dataset ที่พร้อมใช้ โปรดนำเข้าด้วย CLI ตามคู่มือ แล้วโหลดหน้านี้อีกครั้ง</div>{% endif %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Dataset Manager · อ่านต้นทางอย่างเดียว</p>
+    <h1>จัดการชุดข้อมูล</h1>
+  </div>
+</div>
+<p class="lead">แยกชัดเจนระหว่างการรับ<strong>ชุดข้อมูลอบรมที่แจก</strong> กับการ<strong>นำเข้าข้อมูลของหน่วยงานตนเอง</strong> ระบบไม่เขียนทับ Dataset เดิม ไม่แก้ไฟล์ต้นทาง และไม่แสดงค่าจากรายการข้อมูลในข้อความผิดพลาด</p>
+
+{# Live progress panel for progressive-enhancement JS #}
+<section class="panel intake-progress" id="intake-progress-panel" hidden aria-live="polite" aria-labelledby="intake-progress-title">
+  <div class="page-heading">
+    <h2 id="intake-progress-title">กำลังดำเนินการนำเข้าชุดข้อมูล</h2>
+    <span class="badge info" data-intake-percent>0%</span>
+  </div>
+  <progress class="intake-progress-bar" max="100" value="0" data-intake-bar></progress>
+  <p class="intake-progress-label" role="status" data-intake-label>กำลังเตรียมดำเนินการ…</p>
+  <ol class="intake-steps" data-intake-steps></ol>
+  <div class="notice danger" role="alert" hidden data-intake-error></div>
+</section>
+
+{# Step 3 of the DBF/FPT import: confirm the checked plan (server-side; no source path is shown) #}
+{% if dbf_plan %}
+<section class="panel dbf-confirm" id="dbf-confirm" aria-labelledby="dbf-confirm-title">
+  {% if agency_auth_error %}<div class="notice danger" role="alert">{{ agency_auth_error }}</div>{% endif %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">นำเข้า DBF/FPT · ขั้นที่ 3 ยืนยัน</p>
+      <h2 id="dbf-confirm-title">ตรวจก่อนนำเข้าผ่านแล้ว — ยืนยันเพื่อเริ่มนำเข้า</h2>
+    </div>
+    {% if dbf_plan.mode == 'agency_raw' %}<span class="badge danger">โหมด 1 · ข้อมูลหน่วยงาน (คงค่าต้นทาง)</span>{% else %}<span class="badge warning">โหมด 2 · ปกปิดตามนโยบาย (รอตรวจ)</span>{% endif %}
+  </div>
+  <dl class="details compact">
+    <dt>Dataset ID ใหม่</dt><dd class="mono">{{ dbf_plan.dataset_id }}</dd>
+    <dt>ชื่อที่แสดง</dt><dd>{{ dbf_plan.display_name }}</dd>
+    <dt>แหล่งข้อมูล</dt><dd>{% if dbf_plan.source_kind == 'zip' %}ไฟล์ ZIP ที่อัปโหลด (แตกไว้ในพื้นที่ส่วนตัวชั่วคราว){% else %}โฟลเดอร์บนเครื่องนี้ (ไม่แสดงพาธ){% endif %} · รหัสภาษา {{ dbf_plan.encoding }}</dd>
+    <dt>จากส่วนหัว DBF</dt><dd>{{ dbf_plan.table_count }} ตาราง · {{ dbf_plan.field_count }} ฟิลด์ · {{ "{:,}".format(dbf_plan.header_records) }} แถวตามส่วนหัว (รวมที่ถูกลบ) · ฟิลด์ตัวเลข {{ dbf_plan.numeric_fields }} · ตารางที่มี memo {{ dbf_plan.memo_tables }} · คำนวณ SHA-256 ของ DBF/memo {{ dbf_plan.hashed_files }} ไฟล์ไว้ตรวจซ้ำตอนเริ่มและหลังนำเข้า</dd>
+    <dt>ปลายทาง</dt><dd>{% if dbf_plan.destination == 'private' %}พื้นที่ส่วนตัวนอก Git/พื้นที่ทำงาน AI · ต้องปลดล็อกจึงเห็น{% else %}โฟลเดอร์ชุดข้อมูลของแอป (local_data) · สถานะรอตรวจ{% endif %}</dd>
+    {% if dbf_plan.mode == 'masked_policy' %}
+    <dt>policy</dt><dd><span class="mono">{{ dbf_plan.policy_name }}</span> · สถานะ {{ dbf_plan.policy_status or '-' }}{% if not dbf_plan.policy_reviewed %} · ยังไม่มีผู้ทบทวน{% endif %} · digest <span class="mono">{{ dbf_plan.policy_digest[:16] }}</span></dd>
+    <dt>เทียบโครงสร้างกับ policy</dt><dd><span class="badge success">ตรงกัน</span> · ฟิลด์ตัวเลขที่ policy คงค่า (เทียบผลรวมได้) {{ dbf_plan.kept_numeric_fields }}/{{ dbf_plan.numeric_fields }}</dd>
+    {% endif %}
+  </dl>
+  {% if dbf_plan.mode == 'masked_policy' %}
+  <div class="notice warning" role="note">ชุดที่ได้มีสถานะ <strong>รอตรวจ</strong> (<span class="mono">pseudonymized_trial_not_approved</span>) ผ่านการปกปิดแต่ไม่ใช่ข้อมูลนิรนาม การนำเข้าสำเร็จ<strong>ไม่ใช่</strong>การอนุมัติให้แจก การแจกต้องผ่านขั้นอนุมัติของผู้ถือข้อมูลแยกต่างหาก</div>
+  {% else %}
+  <div class="notice danger" role="note">{{ agency_raw_label }} — ห้ามส่งข้อมูล ภาพหน้าจอ หรือไฟล์ผลลัพธ์ให้บริการ AI ภายนอก</div>
+  {% endif %}
+  <div class="action-row">
+    <form method="post" action="{{ url_for('start_dbf_import') }}" class="intake-form" data-intake-form="dbf">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="plan_id" value="{{ dbf_plan.plan_id }}">
+      {% if dbf_plan.mode == 'agency_raw' %}
+      <fieldset class="agency-ack" data-agency-ack>
+        <legend>ยืนยันก่อนนำเข้าข้อมูลจริง</legend>
+        <label class="radio-option">
+          <input type="checkbox" name="{{ agency_ack_field }}" value="yes" required>
+          <span>ข้าพเจ้าได้รับอนุญาตให้ใช้สำเนาข้อมูลนี้ และรับทราบว่าต้อง<strong>หยุด Antigravity/เครื่องมือ AI</strong> ระหว่างใช้ข้อมูลจริง และหลังตรวจต้อง<strong>ลบ Dataset ผ่านหน้านี้</strong> ลบสำเนา DBF/ZIP และไฟล์ export ที่ดาวน์โหลดเอง ก่อนเปิด AI อีกครั้ง</span>
+        </label>
+        <p class="muted">การยืนยันนี้เป็นการเตือนผู้ใช้ ไม่ใช่การรับรองความปลอดภัย และไม่ใช่การอนุมัติให้แจกข้อมูล</p>
+      </fieldset>
+      {% endif %}
+      <button type="submit">ยืนยันและเริ่มนำเข้า</button>
+    </form>
+    <form method="post" action="{{ url_for('cancel_dbf_import') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="plan_id" value="{{ dbf_plan.plan_id }}">
+      <button type="submit" class="secondary">ยกเลิก</button>
+    </form>
+  </div>
+  <p class="muted">ถ้าไม่มี JavaScript หน้าจะรอจนนำเข้าเสร็จแล้วแสดงผลตรวจ ไฟล์ใหญ่อาจใช้เวลาหลายนาที อย่าปิดหน้าต่าง Command Prompt ที่รันแอป</p>
+</section>
+{% endif %}
+
+{# Server-rendered job result (works both with and without JavaScript) #}
+{% if active_job %}
+<section class="panel intake-result" id="intake-result" aria-labelledby="intake-result-title">
+  {% if active_job.status == 'failed' %}
+  <div class="page-heading">
+    <h2 id="intake-result-title">ดำเนินการไม่สำเร็จ</h2>
+    <span class="badge danger">ไม่ผ่าน</span>
+  </div>
+  <div class="notice danger" role="alert">{{ active_job.error }}</div>
+  <p class="muted">ไม่มีการเขียนทับ Dataset เดิม และข้อความผิดพลาดไม่แสดงค่าจากรายการข้อมูล</p>
+  {% elif active_job.result and active_job.result.flow == 'dbf_import' %}
+  {% include "_dbf_import_result.html" %}
+  {% elif active_job.result %}
+  {% set res = active_job.result %}
+  {% set tv = res.technical_verification %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">{% if res.flow == 'training_package' %}รับชุดข้อมูลอบรมที่แจก{% else %}นำเข้าข้อมูลของหน่วยงานตนเอง{% endif %}</p>
+      <h2 id="intake-result-title">เพิ่มชุดข้อมูล {{ res.display_name }} (<span class="mono">{{ res.dataset_id }}</span>) แล้ว</h2>
+    </div>
+    {% if tv.technical_status == 'passed' %}
+    <span class="badge success">โครงสร้าง/จำนวนแถวผ่าน ({{ tv.passed_checks }}/{{ tv.total_checks }})</span>
+    {% else %}
+    <span class="badge danger">ตรวจโครงสร้างไม่ผ่าน ({{ tv.passed_checks }}/{{ tv.total_checks }})</span>
+    {% endif %}
+  </div>
+
+  {% if res.data_classification == agency_raw_classification %}
+  <div class="notice danger" role="alert">
+    <strong>{{ agency_raw_label }}</strong> — จัดเก็บแยกนอกโฟลเดอร์ Git/workspace ที่ <span class="mono">{{ res.storage_location }}</span> (การแยกโฟลเดอร์ช่วยลดความเสี่ยงเผลอ commit เท่านั้น แต่<strong>ไม่ตัดสิทธิ์ AI หรือโปรแกรมที่รันด้วยบัญชีระบบปฏิบัติการเดียวกัน</strong>) ต้องใช้เฉพาะบนเครื่องควบคุมที่ไม่ได้รันเครื่องมือ AI ภายนอก และห้ามส่งข้อมูล ภาพหน้าจอ หรือไฟล์ผลลัพธ์ออกภายนอก
+  </div>
+  {% else %}
+  <div class="notice warning" role="alert">
+    <strong>{{ res.privacy_label }}</strong> — จัดเก็บใน <span class="mono">{{ res.storage_location }}</span>
+  </div>
+  {% endif %}
+
+  <div class="intake-verdict-grid">
+    <div class="intake-verdict-box tone-{% if tv.technical_status == 'passed' %}success{% else %}danger{% endif %}">
+      <div class="intake-verdict-head">
+        <h3>1. ผลตรวจโครงสร้างและจำนวนแถว (อัตโนมัติ)</h3>
+        {% if tv.technical_status == 'passed' %}
+        <span class="badge success">ผ่านทางเทคนิค</span>
+        {% else %}
+        <span class="badge danger">ไม่ผ่าน</span>
+        {% endif %}
+      </div>
+      <dl class="details compact">
+        <dt>ตาราง / แถวนำเข้า</dt><dd>{{ res.table_count }} ตาราง · {{ "{:,}".format(res.row_count) }} แถว</dd>
+        <dt>Snapshot ID</dt><dd class="mono">{{ res.snapshot_id }}</dd>
+        <dt>ตรวจเมื่อ</dt><dd>{{ tv.checked_at or '-' }}</dd>
+        {% if res.relationships %}
+        <dt>ความสัมพันธ์ในแพ็กเกจ</dt><dd>{% if res.relationships.passed == res.relationships.total %}<span class="badge success">ผ่าน {{ res.relationships.passed }}/{{ res.relationships.total }}</span>{% else %}<span class="badge danger">ผ่าน {{ res.relationships.passed }}/{{ res.relationships.total }}</span>{% endif %}</dd>
+        {% endif %}
+      </dl>
+      <details class="intake-checks-detail">
+        <summary>ดูรายการตรวจรับทางเทคนิค ({{ tv.passed_checks }}/{{ tv.total_checks }})</summary>
+        <ul class="intake-check-list">
+          {% for c in tv.checks %}
+          <li>
+            <span class="badge {% if c.status == 'passed' %}success{% elif c.status == 'failed' %}danger{% else %}warning{% endif %}">{{ c.status }}</span>
+            <span class="mono">{{ c.id }}</span> — {{ c.message }}
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% if res.relationships and res.relationships.entries %}
+      <details class="intake-checks-detail">
+        <summary>ดูผลเทียบความสัมพันธ์ ({{ res.relationships.passed }}/{{ res.relationships.total }})</summary>
+        <ul class="intake-check-list">
+          {% for r in res.relationships.entries %}
+          <li>
+            <span class="badge {% if r.status == 'passed' %}success{% else %}danger{% endif %}">{{ r.status }}</span>
+            <span class="mono">{{ r.label }}</span>
+            {% if r.actual %} · แถว {{ r.actual.child_rows }}, มีคีย์ {{ r.actual.child_keys }}, พบคู่ {{ r.actual.matched }}, ไม่พบคู่ {{ r.actual.unmatched }}{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      {% if res.tables %}
+      <details class="intake-checks-detail">
+        <summary>ดูจำนวนแถวรายตาราง ({{ res.tables|length }} ตาราง)</summary>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>ตาราง</th><th>ต้นทาง</th><th>ใช้งาน</th><th>ถูกลบ</th><th>นำเข้า</th><th>ข้าม/พลาด</th></tr>
+            </thead>
+            <tbody>
+              {% for t in res.tables %}
+              <tr>
+                <td class="mono">{{ t.table }}</td>
+                <td>{{ t.source_total }}</td>
+                <td>{{ t.active }}</td>
+                <td>{{ t.deleted }}</td>
+                <td>{{ t.imported }}</td>
+                <td>{{ (t.skipped or 0) + (t.failed or 0) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+
+    <div class="intake-verdict-box tone-warning">
+      <div class="intake-verdict-head">
+        <h3>2. {{ res.accounting_reconciliation.title }}</h3>
+        <span class="badge warning">ต้องให้คนยืนยัน</span>
+      </div>
+      <p>{{ res.accounting_reconciliation.message }}</p>
+      <ul class="intake-manual-list">
+        <li>ตรวจยอดรวมลูกหนี้ ทุนเรือนหุ้น เงินรับฝาก และจำนวนสมาชิกเทียบกับรายงานจากระบบเดิม</li>
+        <li>ยืนยันงวดบัญชี รอบตัดยอด และความครบถ้วนของสำเนาไฟล์ก่อนนำไปใช้ในงานตรวจสอบ</li>
+        <li>ผลตรวจโครงสร้าง/จำนวนแถวด้านซ้าย<strong>ไม่ใช่</strong>การรับรองยอดบัญชีหรือการอนุมัติใช้ในงานสอบบัญชีจริง</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <form method="post" action="{{ url_for('select_dataset') }}">
+      <input type="hidden" name="dataset_id" value="{{ res.dataset_id }}">
+      <button type="submit">เลือกใช้งานชุดนี้ทันที</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{# Two clearly separated intake workflows #}
+<div class="intake-grid">
+  {# Flow 1: Receive Approved Training Dataset Package #}
+  <section class="panel intake-card" aria-labelledby="flow-training-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">งานที่ 1 · สำหรับการอบรม</p>
+        <h2 id="flow-training-title">รับชุดข้อมูลอบรมที่แจก</h2>
+      </div>
+      <span class="badge info">SQLite ZIP ที่อนุมัติ</span>
+    </div>
+    <p class="intake-desc">เลือกไฟล์ ZIP ของ SQLite Dataset ที่ผู้จัดอบรมแจกแยกจาก Git และกรอกค่า SHA-256 ที่ประกาศแยก ระบบจะตรวจ checksum, ขนาด และไฟล์ประกอบทั้ง 4 ไฟล์ก่อนเพิ่มเข้า <span class="mono">{{ training_datasets_root }}</span> แล้วรัน technical verifier และตรวจความสัมพันธ์อัตโนมัติ</p>
+
+    <form method="post" action="{{ url_for('receive_training_dataset') }}" enctype="multipart/form-data" class="intake-form" data-intake-form="training">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="training-package-zip">
+        ไฟล์ ZIP ชุดข้อมูลอบรมที่อนุมัติ (สูงสุด {{ max_training_mb }} MB)
+        <input id="training-package-zip" type="file" name="package_zip" accept=".zip" required>
+      </label>
+      <label for="training-expected-sha256">
+        SHA-256 ที่ประกาศแยก (64 ตัวอักษร hex · รองรับรูปแบบจาก certutil / Get-FileHash)
+        <input id="training-expected-sha256" type="text" name="expected_sha256" class="mono" placeholder="เช่น a1b2c3... (64 ตัวอักษร)" autocomplete="off" spellcheck="false" required>
+      </label>
+      <div class="action-row">
+        <button type="submit">ตรวจ Checksum และรับชุดอบรม</button>
+      </div>
+    </form>
+    <p class="muted intake-footnote">ปฏิเสธทันทีโดยไม่วางไฟล์เมื่อ SHA-256 ไม่ตรง มีไฟล์เกินขอบเขต มี path ออกนอกโฟลเดอร์ หรือ Dataset ID ซ้ำกับชุดที่มีอยู่แล้ว</p>
+  </section>
+
+  {# Flow 2: Import Own Agency DBF/FPT Data #}
+  <section class="panel intake-card intake-card-agency" aria-labelledby="flow-agency-title">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">งานที่ 2 · นำเข้า DBF/FPT · ใช้เฉพาะเครื่องหน่วยงาน</p>
+        <h2 id="flow-agency-title">นำเข้าข้อมูลของหน่วยงานตนเอง</h2>
+      </div>
+      <span class="badge danger">ต้นทางเป็นข้อมูลจริง</span>
+    </div>
+    <div class="notice danger" role="alert">
+      <strong>{{ agency_raw_label }}</strong> — ระบบจะบันทึกแยกนอกโฟลเดอร์ Git/workspace{% if agency_authorized %} ที่ <span class="mono">{{ private_datasets_root }}</span>{% else %} (ตั้งค่าผ่าน <span class="mono">CATS_NEXT_PRIVATE_DATA_ROOT</span>){% endif %} และไม่อนุญาตให้นำเข้าจากโฟลเดอร์ต้นทางใน repo/workspace อย่างไรก็ตาม <strong>การแยกโฟลเดอร์ไม่ตัดสิทธิ์ AI ที่ทำงานด้วยบัญชีผู้ใช้ระบบปฏิบัติการเดียวกัน</strong> จึงต้องใช้งานบนเครื่องควบคุม (หรือบัญชีผู้ใช้แยก) ที่ไม่ได้รันเครื่องมือ AI และ<strong>ห้ามส่งข้อมูล ภาพหน้าจอ หรือไฟล์ผลลัพธ์ให้บริการ AI ภายนอก</strong>
+    </div>
+
+    <div class="agency-cycle" data-agency-cycle>
+      <h3>ลำดับใช้ข้อมูลจริงของหน่วยงาน (โหมด 1)</h3>
+      <ol class="agency-cycle-steps">
+        <li>หยุด Antigravity และเครื่องมือ AI ทุกตัวบนเครื่อง/บัญชีผู้ใช้นี้</li>
+        <li>นำเข้าสำเนาข้อมูลจริงผ่านเมนูด้านล่าง</li>
+        <li>ตรวจรายงานและผลตรวจ</li>
+        <li>ลบ Dataset ผ่านปุ่ม <strong>ลบ Dataset ข้อมูลหน่วยงาน</strong> ในรายการชุดข้อมูล (ปุ่ม "ยกเลิกการเลือก" ไม่ลบไฟล์)</li>
+        <li>ลบสำเนา DBF/ZIP ต้นทาง และไฟล์ export ที่ดาวน์โหลดเองด้วยตนเอง (ระบบไม่ลบไฟล์เหล่านี้)</li>
+        <li>ตรวจว่าไม่มีไฟล์ทดสอบค้าง (โฟลเดอร์ดาวน์โหลด สำเนาต้นทาง และพื้นที่ส่วนตัวของแอป)</li>
+        <li>จากนั้นจึงเปิดเครื่องมือ AI เพื่อพัฒนาต่อ</li>
+      </ol>
+      <p class="muted">การเก็บนอก workspace <strong>ไม่ได้</strong>กัน AI ที่ใช้บัญชีผู้ใช้เครื่องเดียวกัน และการลบภายหลัง<strong>ไม่ได้</strong>ย้อนแก้การเข้าถึงที่เกิดขึ้นแล้ว จึงต้องหยุด AI ก่อนนำเข้า</p>
+    </div>
+
+    {% if agency_auth_error and not dbf_plan %}
+    <div class="notice danger" role="alert" data-agency-auth-error>{{ agency_auth_error }}</div>
+    {% endif %}
+
+    {% if not agency_authorized %}
+    <div class="agency-auth-gate" data-agency-auth-locked>
+      <h3>ยืนยันตัวผู้ใช้ในเครื่องก่อนเข้าถึงข้อมูลหน่วยงานจริง</h3>
+      <p class="intake-desc">เบราว์เซอร์หรือบัญชีอื่นที่เปิดเข้า <span class="mono">127.0.0.1</span> จะไม่เห็นรายการชุดข้อมูลหน่วยงาน เลือกชุด สำรวจข้อมูล รันโมดูล/ส่งออก หรือดูสถานะงานจนกว่าจะกรอก<strong>รหัสยืนยันตัวผู้ใช้ที่สุ่มใหม่ทุกครั้งที่เปิดเซิร์ฟเวอร์</strong>จากหน้าต่าง Command Prompt / เทอร์มินัลที่เปิดแอป — รหัสนี้แยกขาดจากโทเคน CSRF และไม่แสดงบนหน้าเว็บ</p>
+      <form method="post" action="{{ url_for('unlock_agency_access') }}" class="intake-form" data-agency-unlock-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="agency-access-code">
+          รหัสยืนยันตัวผู้ใช้ในเครื่อง (จากคอนโซลที่รันแอป)
+          <input id="agency-access-code" type="password" name="access_code" autocomplete="off" spellcheck="false" placeholder="กรอกรหัสจากหน้าต่างเทอร์มินัล/Command Prompt" required>
+        </label>
+        <div class="action-row">
+          <button type="submit">ยืนยันตัวผู้ใช้เพื่อเข้าถึงข้อมูลหน่วยงาน</button>
+        </div>
+      </form>
+    </div>
+    {% else %}
+    <div class="agency-auth-bar" data-agency-auth-unlocked>
+      <span class="badge success">ยืนยันตัวผู้ใช้ในเครื่องแล้ว</span>
+      <form method="post" action="{{ url_for('lock_agency_access') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary">ล็อกการเข้าถึงข้อมูลหน่วยงาน</button>
+      </form>
+    </div>
+
+    <form method="post" action="{{ url_for('preview_dbf_import') }}" enctype="multipart/form-data" class="intake-form dbf-wizard" data-dbf-wizard>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <ol class="dbf-steps" aria-label="ขั้นตอนนำเข้า DBF/FPT">
+        <li class="is-current">1 เลือกแหล่งข้อมูล</li>
+        <li class="is-current">2 เลือกโหมด/policy</li>
+        <li>3 ยืนยัน</li>
+        <li>4 ความคืบหน้า</li>
+        <li>5 ผลตรวจ</li>
+      </ol>
+      <fieldset class="source-mode-fieldset">
+        <legend>ขั้นที่ 1 · แหล่งไฟล์ DBF/FPT ต้นทาง (อ่านอย่างเดียว ไม่แก้ไฟล์ต้นทาง)</legend>
+        <label class="radio-option">
+          <input type="radio" name="source_mode" value="folder" checked data-source-mode-radio>
+          <span><strong>กรอกพาธโฟลเดอร์ DBF/FPT บนเครื่องนี้</strong> <small class="muted">(เหมาะกับไฟล์ขนาดใหญ่ ไม่ต้องอัปโหลดซ้ำ)</small></span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="source_mode" value="zip" data-source-mode-radio>
+          <span><strong>อัปโหลดไฟล์ ZIP ของ DBF/FPT</strong> <small class="muted">(สูงสุด {{ max_agency_mb }} MB · ไม่เกิน {{ max_zip_files }} ไฟล์ · เฉพาะ .dbf/.fpt/.dbt/.cdx/.dbc)</small></span>
+        </label>
+        <div class="source-input-group" data-source-panel="folder">
+          <label for="agency-source-folder">
+            พาธโฟลเดอร์สำเนา DBF/FPT บนเครื่องที่รันแอป (วางพาธจาก "Copy as path" ได้ · ระบบไม่แสดงพาธนี้ในผลหรือข้อความผิดพลาด)
+            <input id="agency-source-folder" type="text" name="source_folder" class="mono" placeholder="เช่น C:\cats-source\coop-2569" autocomplete="off">
+          </label>
+        </div>
+        <div class="source-input-group" data-source-panel="zip">
+          <label for="agency-dbf-zip">
+            ไฟล์ ZIP ของสำเนา DBF/FPT (ตรวจขนาด ไฟล์เกินขอบเขต และ path traversal ก่อนแตกไฟล์)
+            <input id="agency-dbf-zip" type="file" name="dbf_zip" accept=".zip">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="source-mode-fieldset">
+        <legend>ขั้นที่ 2 · โหมดนำเข้า</legend>
+        <label class="radio-option">
+          <input type="radio" name="import_mode" value="agency_raw" checked data-import-mode-radio>
+          <span><strong>1. ข้อมูลหน่วยงานสำหรับตรวจสอบ</strong> <small class="muted">คงค่าต้นทาง · เก็บในพื้นที่ส่วนตัวนอก Git/พื้นที่ทำงาน AI · ต้องปลดล็อกข้อมูลหน่วยงานก่อนเข้าถึง</small></span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="import_mode" value="masked_policy" data-import-mode-radio{% if not masked_mode_available %} disabled{% endif %}>
+          <span><strong>2. ชุดข้อมูลปกปิดตามนโยบาย</strong> <small class="muted">แปลงค่าตาม policy ก่อนเขียน SQLite · Dataset ID ใหม่ · สถานะ <em>รอตรวจ</em> · การนำเข้าสำเร็จ<strong>ไม่ใช่</strong>การอนุมัติให้แจก{% if not masked_mode_available %} · <strong>ไม่มีในชุดนี้</strong> (เครื่องมือแปลงข้อมูลอยู่เฉพาะ repo หลัก){% endif %}</small></span>
+        </label>
+        <div class="source-input-group" data-import-mode-panel="masked_policy">
+          <label for="dbf-policy">
+            policy สำหรับโหมด 2 (ไฟล์ JSON ในโฟลเดอร์ <span class="mono">privacy-policies</span> ของโฟลเดอร์ข้อมูลแอป)
+            <select id="dbf-policy" name="policy_name"{% if not masked_mode_available %} disabled{% endif %}>
+              <option value="">— เลือก policy —</option>
+              {% for pol in privacy_policies %}
+              {% if pol.usable %}
+              <option value="{{ pol.name }}">{{ pol.name }} · {{ pol.status or 'ไม่ระบุสถานะ' }}{% if not pol.reviewed %} · ยังไม่มีผู้ทบทวน{% endif %} · {{ pol.table_count }} ตาราง · {{ pol.digest[:12] }}</option>
+              {% else %}
+              <option value="" disabled>{{ pol.name }} · ใช้ไม่ได้: {{ pol.problem }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+          </label>
+          {% if masked_mode_available and not privacy_policies %}<p class="muted">ยังไม่มีไฟล์ policy ในโฟลเดอร์ privacy-policies ดูวิธีวางไฟล์ในคู่มือนำเข้า DBF/FPT</p>{% endif %}
+          <p class="muted">โหมด 1 ไม่ใช้ช่องนี้</p>
+        </div>
+      </fieldset>
+
+      <div class="intake-meta-fields">
+        <label for="agency-dataset-id">
+          Dataset ID ใหม่ (ตัวพิมพ์เล็ก a-z, 0-9, _, - · ไม่เขียนทับชุดเดิม)
+          <input id="agency-dataset-id" type="text" name="dataset_id" class="mono" pattern="[a-z][a-z0-9_-]{1,63}" placeholder="เช่น coop_2569_q4" autocomplete="off" required>
+        </label>
+        <label for="agency-display-name">
+          ชื่อที่แสดง (ห้ามใส่ชื่อบุคคลหรือข้อมูลส่วนบุคคล)
+          <input id="agency-display-name" type="text" name="display_name" maxlength="120" placeholder="เช่น ชุดข้อมูลหน่วยงาน งวด 2569" autocomplete="off" required>
+        </label>
+        <label for="agency-encoding">
+          รหัสภาษา DBF
+          <select id="agency-encoding" name="encoding">
+            <option value="cp874" selected>cp874 (Windows Thai / FoxPro มาตรฐาน)</option>
+            <option value="auto">auto (ใช้ค่าจาก DBF language driver)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button type="submit">ตรวจก่อนนำเข้า (ไปขั้นที่ 3 · ยังไม่นำเข้า)</button>
+      </div>
+    </form>
+    <p class="muted intake-footnote">ขั้นที่ 3 แสดงจำนวนตาราง/ฟิลด์/แถวจากส่วนหัว DBF และผลเทียบ policy ให้ยืนยันก่อนนำเข้า หลังนำเข้าระบบรัน verifier เดิม แล้วเทียบโครงสร้าง จำนวนแถว hash ความสัมพันธ์ และผลรวมฟิลด์ตัวเลขที่เทียบได้ — {{ dbf_totals_disclaimer }}</p>
+    {% endif %}
+  </section>
+</div>
+
+{# Existing ready datasets list #}
+<div class="page-heading datasets-list-heading">
+  <div>
+    <p class="eyebrow">ชุดข้อมูลที่พร้อมใช้งาน ({{ datasets|length }})</p>
+    <h2>เลือกชุดข้อมูล</h2>
+  </div>
+  {% if current_dataset %}
+  <form method="post" action="{{ url_for('clear_dataset') }}">
+    <button type="submit" class="secondary" title="ล้างเฉพาะการเลือกใน session ไม่ลบไฟล์">ยกเลิกการเลือก</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if delete_notice %}
+<div class="notice {% if delete_notice.ok %}success{% else %}danger{% endif %}" role="{% if delete_notice.ok %}status{% else %}alert{% endif %}" id="delete-result" data-delete-notice>{{ delete_notice.message }}</div>
+{% endif %}
+{% if private_leftovers.retryable %}
+<div class="notice warning" role="alert" data-private-leftovers>
+  <strong>พบโฟลเดอร์ลบค้างจากการลบ Dataset ก่อนหน้า</strong> (แอปสร้างไว้และมีไฟล์บันทึกการลบยืนยัน) ข้อมูลในนั้นยังไม่ถูกลบหมด
+  <ul class="leftover-list">
+    {% for item in private_leftovers.retryable %}
+    <li><span class="mono">{{ item.name }}</span> (Dataset {{ item.dataset_id }})
+      <form method="post" action="{{ url_for('delete_private_leftovers') }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="trash_name" value="{{ item.name }}">
+        <button type="submit" class="secondary">ลบซ้ำ</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if private_leftovers.manual %}
+<div class="notice" role="note" data-private-manual>
+  <strong>ตรวจเองในพื้นที่ส่วนตัว</strong> — แอปพิสูจน์ไม่ได้ว่ารายการเหล่านี้เป็นของตน หรืออาจเป็นงานของแอปอีกตัว จึง<strong>ไม่ลบให้</strong>:
+  <ul class="leftover-list">
+    {% for item in private_leftovers.manual %}<li><span class="mono">{{ item.name }}</span> — {{ item.kind }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if not datasets %}
+<div class="notice">ยังไม่มี Dataset ที่พร้อมใช้ โปรดรับชุดข้อมูลอบรม นำเข้าข้อมูลของหน่วยงานด้านบน หรือใช้ CLI ตามคู่มือ</div>
+{% endif %}
+
 <div class="cards">
 {% for dataset in datasets %}
+{% set classification = dataset.metadata.get('data_classification', 'ยังไม่ระบุ') %}
 <section class="panel card">
-  <div class="page-heading"><h2>{{ dataset.display_name }}</h2>{% if current_dataset and current_dataset.dataset_id == dataset.dataset_id %}<span class="badge success">กำลังใช้งาน</span>{% endif %}</div>
+  <div class="page-heading">
+    <h3>{{ dataset.display_name }}</h3>
+    {% if current_dataset and current_dataset.dataset_id == dataset.dataset_id %}<span class="badge success">กำลังใช้งาน</span>{% endif %}
+  </div>
   <dl class="details compact">
-    <dt>Dataset ID</dt><dd>{{ dataset.dataset_id }}</dd>
+    <dt>Dataset ID</dt><dd class="mono">{{ dataset.dataset_id }}</dd>
     <dt>ระบบต้นทาง</dt><dd>{{ dataset.source_system }}</dd>
-    <dt>ประเภทข้อมูล</dt><dd>{{ dataset.metadata.get('data_classification', 'ยังไม่ระบุ') }}{% if dataset.metadata.get('data_classification') != 'approved-training' %} · ยังไม่ยืนยันสำหรับงานสอบบัญชี{% endif %}</dd>
-    {% if dataset.metadata.get('data_classification') in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}<dt>ความเป็นส่วนตัว</dt><dd><span class="privacy-callout">ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งชุดนี้ให้ AI ภายนอก</span></dd>{% endif %}
+    <dt>ที่จัดเก็บ</dt><dd>{% if dataset.storage_scope == 'private_outside_workspace' %}<span class="badge danger">นอก Git / นอกพื้นที่ทำงาน AI</span>{% else %}<span class="badge info">โฟลเดอร์ชุดอบรม (local_data)</span>{% endif %}</dd>
+    <dt>ประเภทข้อมูล</dt><dd>{{ classification }}{% if classification != 'approved-training' %} · ยังไม่ยืนยันสำหรับงานสอบบัญชี{% endif %}</dd>
+    {% if classification == agency_raw_classification %}
+    <dt>ความเป็นส่วนตัว</dt><dd><span class="privacy-callout privacy-callout-danger">{{ agency_raw_label }} · เก็บนอก Git/พื้นที่ทำงาน AI · ห้ามส่งให้บริการ AI ภายนอก</span></dd>
+    {% elif classification in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}
+    <dt>ความเป็นส่วนตัว</dt><dd><span class="privacy-callout">ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งชุดนี้ให้ AI ภายนอก</span></dd>
+    {% endif %}
     <dt>Snapshot</dt><dd class="mono">{{ dataset.snapshot_id }}</dd>
     <dt>นำเข้าเมื่อ</dt><dd>{{ dataset.imported_at }}</dd>
-    <dt>ตาราง / รายการ</dt><dd>{{ dataset.table_count }} / {{ dataset.row_count }}</dd>
+    <dt>ตาราง / รายการ</dt><dd>{{ dataset.table_count }} / {{ "{:,}".format(dataset.row_count) }}</dd>
     {% set v = verification.get(dataset.dataset_id) if verification else none %}
-    <dt>ตรวจรับทางเทคนิค</dt><dd>{% if v and v.state == 'passed' %}<span class="badge success">ผ่าน</span>{% elif v and v.state == 'failed' %}<span class="badge danger">ไม่ผ่าน</span>{% elif v and v.state == 'stale' %}<span class="badge warning">ผลตรวจเก่า</span>{% elif v and v.state == 'invalid' %}<span class="badge warning">อ่านผลตรวจไม่ได้</span>{% else %}<span class="badge warning">ยังไม่ตรวจ</span>{% endif %} <small class="muted">ยอดบัญชียังรอยืนยัน</small></dd>
+    <dt>ตรวจโครงสร้าง/แถว</dt><dd>{% if v and v.state == 'passed' %}<span class="badge success">ผ่าน</span>{% elif v and v.state == 'failed' %}<span class="badge danger">ไม่ผ่าน</span>{% elif v and v.state == 'stale' %}<span class="badge warning">ผลตรวจเก่า</span>{% elif v and v.state == 'invalid' %}<span class="badge warning">อ่านผลตรวจไม่ได้</span>{% else %}<span class="badge warning">ยังไม่ตรวจ</span>{% endif %}</dd>
+    <dt>เทียบยอด/ระบบเดิม</dt><dd><span class="badge warning">ต้องให้คนยืนยัน</span> <small class="muted">ยอดบัญชีและรายงานระบบเดิมยังรอยืนยัน</small></dd>
   </dl>
-  <form method="post" action="{{ url_for('select_dataset') }}"><input type="hidden" name="dataset_id" value="{{ dataset.dataset_id }}"><button type="submit">เลือกชุดนี้</button></form>
+  <form method="post" action="{{ url_for('select_dataset') }}">
+    <input type="hidden" name="dataset_id" value="{{ dataset.dataset_id }}">
+    <button type="submit">เลือกชุดนี้</button>
+  </form>
+  {% if agency_authorized and dataset.storage_scope == 'private_outside_workspace' %}
+  <details class="dataset-delete" data-dataset-delete>
+    <summary>ลบ Dataset ข้อมูลหน่วยงาน</summary>
+    <form method="post" action="{{ url_for('delete_private_dataset_route') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="dataset_id" value="{{ dataset.dataset_id }}">
+      <p class="muted">ลบโฟลเดอร์ Dataset นี้ในพื้นที่ส่วนตัวของแอป (SQLite, metadata, ผลตรวจ) ไม่ลบสำเนา DBF/ZIP ต้นทาง หรือไฟล์ export ที่ดาวน์โหลดไว้ และไม่ย้อนแก้การเข้าถึงที่เกิดขึ้นแล้ว</p>
+      <label for="confirm-{{ dataset.dataset_id }}">
+        พิมพ์ Dataset ID <span class="mono">{{ dataset.dataset_id }}</span> เพื่อยืนยัน
+        <input id="confirm-{{ dataset.dataset_id }}" type="text" name="confirm_dataset_id" class="mono" autocomplete="off" spellcheck="false" required>
+      </label>
+      <button type="submit" class="danger">ลบ Dataset นี้ถาวร</button>
+    </form>
+  </details>
+  {% endif %}
 </section>
 {% endfor %}
 </div>
-{% if current_dataset %}<form method="post" action="{{ url_for('clear_dataset') }}"><button type="submit" class="secondary">ยกเลิกการเลือก</button></form>{% endif %}
 {% endblock %}
