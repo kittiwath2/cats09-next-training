@@ -13,7 +13,7 @@
 
 ## Git ([docs/workshop-two-repo-workflow.md](docs/workshop-two-repo-workflow.md) §6.3, §7)
 - ทำงานบน branch ของทีม (`team-NN/<งาน>`) และโฟลเดอร์ของทีม; ไฟล์กลางแก้เมื่อ Integration Lead อนุญาตใน issue เท่านั้น
-- ห้าม push ตรงเข้า `main`, `force push`, `rebase` งานทีม, `reset --hard`, ลบ/ย้าย tag หรือ merge เอง; ใน**งานบน branch ทีม**ห้ามใช้ `git add .` หรือ `git add -A` (ให้ระบุ path ของทีมทีละไฟล์ — ยกเว้นเฉพาะขั้น sync ของ Integration Lead ที่จำกัด path ตาม allowlist พร้อมตรวจรายการ staged ใน §3.2)
+- ห้าม push ตรงเข้า `main`, `force push`, `rebase` งานทีม, `reset --hard`, ลบ/ย้าย tag หรือ merge PR เข้า `main` เอง; ใน**งานบน branch ทีม**ห้ามใช้ `git add .` หรือ `git add -A` (ให้ระบุ path ของทีมทีละไฟล์ — ยกเว้นเฉพาะขั้น sync ของ Integration Lead ที่จำกัด path ตาม allowlist พร้อมตรวจรายการ staged ใน §3.2)
 - รับอัปเดตจาก `main` ด้วย `git merge main` ตามคู่มือสอง repo
 - ก่อน commit/PR ให้ตรวจครบทั้ง **staged, unstaged, untracked** และ**เปิดดูไฟล์ภาพ/PDF ที่จะส่ง**ทุกไฟล์ว่าไม่มีข้อมูลจริงหรือข้อมูลส่วนบุคคล
 
