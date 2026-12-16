@@ -9,7 +9,9 @@
 <div class="notice warning">ยังไม่ได้เลือกชุดข้อมูล โปรด<a href="{{ url_for('datasets') }}">เลือก Dataset</a>ก่อนสำรวจข้อมูล</div>
 {% else %}
 <p class="lead">ดูโครงสร้างตาราง ชนิดข้อมูล จำนวนแถว และตัวอย่างข้อมูลแบบแบ่งหน้า หน้านี้ไม่แก้ไขข้อมูลและไม่รับคำสั่ง SQL</p>
-{% if dataset.metadata.get('data_classification') in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}<div class="notice warning" role="alert"><strong>ชุดข้อมูลแปลงเพื่อทบทวนเท่านั้น</strong> — ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งให้ AI ภายนอกหรือใช้เป็นข้อมูลอบรมที่อนุมัติ</div>{% endif %}
+{% if dataset.metadata.get('data_classification') == agency_raw_classification %}
+<div class="notice danger" role="alert"><strong>{{ agency_raw_label }}</strong> — จัดเก็บแยกนอกโฟลเดอร์ Git/workspace (ไม่ตัดสิทธิ์เครื่องมือ AI ที่รันด้วยบัญชีระบบเดียวกัน) ต้องใช้เฉพาะบนเครื่องควบคุมที่ไม่ได้รัน AI และห้ามส่งข้อมูล ภาพหน้าจอ หรือไฟล์ผลลัพธ์ให้บริการ AI ภายนอก</div>
+{% elif dataset.metadata.get('data_classification') in ['pseudonymized_trial_not_approved', 'pseudonymized_training_not_anonymous'] %}<div class="notice warning" role="alert"><strong>ชุดข้อมูลแปลงเพื่อทบทวนเท่านั้น</strong> — ยังไม่ผ่านการตรวจความเสี่ยงระบุตัวตนกลับ ห้ามส่งให้ AI ภายนอกหรือใช้เป็นข้อมูลอบรมที่อนุมัติ</div>{% endif %}
 
 {% set v = verification %}
 {% if file_problem %}{% set status_tone, status_label = 'danger', 'ต้องตรวจสภาพไฟล์' %}

@@ -1,6 +1,6 @@
 # คู่มือบริหารสองเรโป: cats-next กับ repo อบรม
 
-**สถานะของคู่มือ:** ขั้นตอนในคู่มือนี้ใช้ได้ และซ้อมกับ repo ทดลองชั่วคราวด้วยไฟล์สังเคราะห์แล้ว (สร้าง snapshot, ตรวจชื่อ repo กับ manifest ก่อน commit แรก, smoke ก่อนและหลังสร้าง Dataset, sync ที่ลบไฟล์และตัด path ออกจาก allowlist, คงโมดูลทีม, revert, นำกลับเฉพาะ PR ที่อนุมัติ, อัปเดต manifest หลังติด tag, ติด tag แจกจาก rc ล่าสุดที่ผ่าน, ทีม merge อัปเดต). คู่มือไม่บันทึกสถานะการแจกจริง: รุ่นที่แจกและ commit ต้นทางดูจาก annotation ของ tag, ทะเบียน `snapshot-manifest.json` บน `main` และ `CHANGELOG.md` ของ repo อบรม. คำสั่งใช้ Git/GitHub CLI มาตรฐานกับสคริปต์ที่มีอยู่แล้วในโปรเจกต์ (`scripts\setup.bat`, `scripts\check-environment.bat`, `scripts\start.bat`, pytest). ไฟล์ที่ใช้สร้างชุดอบรมอยู่ใน repo หลัก: allowlist `training/snapshot-allowlist.txt`, เอกสารฉบับอบรม `training/docs/`, ไฟล์ตั้งต้นของ repo อบรม `training/root-files/` และตัวสร้าง Dataset สังเคราะห์ `scripts/create_synthetic_dataset.py`
+**สถานะของคู่มือ:** ขั้นตอนในคู่มือนี้ใช้ได้ และซ้อมกับ repo ทดลองชั่วคราวด้วยไฟล์สังเคราะห์แล้ว (สร้าง snapshot, ตรวจชื่อ repo กับ manifest ก่อน commit แรก, smoke ก่อนและหลังสร้าง Dataset, sync ที่ลบไฟล์และตัด path ออกจาก allowlist, คงโมดูลทีม, revert, นำกลับเฉพาะ PR ที่อนุมัติ, อัปเดต manifest หลังติด tag, ติด tag แจกจาก rc ล่าสุดที่ผ่าน, ทีม merge อัปเดต). คู่มือไม่บันทึกสถานะการแจกจริง: รุ่นที่แจกและ commit ต้นทางดูจาก annotation ของ tag, ทะเบียน `snapshot-manifest.json` บน `main` และ `CHANGELOG.md` ของ repo อบรม. คำสั่งใช้ Git/GitHub CLI มาตรฐานกับสคริปต์ที่มีอยู่แล้วในโปรเจกต์ (`scripts\setup.bat`, `scripts\check-environment.bat`, `scripts\start.bat`, pytest). ไฟล์ที่ใช้สร้างชุดอบรมอยู่ใน repo หลัก: allowlist `training/snapshot-allowlist.txt`, เอกสารฉบับอบรม `training/docs/`, ไฟล์ตั้งต้นของ repo อบรม `training/root-files/`, เครื่องมือติดตั้งแพ็กเกจ Dataset `scripts/dataset_package.py` และตัวสร้าง Dataset สังเคราะห์ `scripts/create_synthetic_dataset.py` (สำหรับ tests และกรณีสำรอง)
 
 คู่มือนี้เป็นคู่มือปฏิบัติหลักของการอบรมและถูกคัดไปไว้ใน repo อบรมด้วย จึงลิงก์เฉพาะไฟล์ที่อยู่ในชุดอบรม; เอกสารที่มีเฉพาะใน repo หลักเขียนเป็นชื่อไฟล์พร้อมป้าย (เฉพาะ repo หลัก): `docs/github-workflow.md` ยังใช้กับงานใน repo หลัก และ `docs/workshop-windows-runbook.md` ใช้สำหรับเตรียม Dataset และตรวจรับเครื่อง Windows
 
@@ -9,10 +9,11 @@
 | คำ | ความหมาย |
 |---|---|
 | **repo หลัก** | `Thichaz/cats-next` แหล่งโค้ดกลาง; งานทุกชิ้นที่จะอยู่ต่อหลังอบรมต้องรวมที่นี่ผ่าน PR |
-| **repo อบรม** | private repo ใหม่ที่ประวัติเริ่มจาก snapshot คัดกรองแล้ว. ในคู่มือใช้ชื่อตัวอย่าง `example-org/cats-next-training` (ตัวอย่าง ไม่ใช่ชื่อจริง); ชื่อจริงใส่ใน manifest ตอนคัดชุดแรก (§2.4) และตรวจกับ repo ที่สร้างก่อน commit แรก (§2.5) |
+| **repo อบรม** | private repo ใหม่ที่ประวัติเริ่มจาก snapshot คัดกรองแล้ว. ชื่อจริงคือ `Thichaz/cats-next-training` ซึ่งคำสั่งที่ทีมรัน (§2.7, §7.1) ใช้ชื่อนี้. ขั้นสร้าง repo และ manifest ของ Integration Lead (§2.4–§2.6, §4, §9) ยังใช้ชื่อตัวอย่าง `example-org/cats-next-training` เพื่อแสดงรูปแบบ; ชื่อจริงใส่ใน manifest ตอนคัดชุดแรก (§2.4) และตรวจกับ repo ที่สร้างก่อน commit แรก (§2.5) |
 | **11 ทีม** | ทีมอบรม `team-01` … `team-10` และทีมทดสอบ Windows `team-win` (ชื่อ branch prefix ตัวอย่าง) |
 | **allowlist** | รายการ path ที่อนุญาตให้คัดจาก repo หลักไป repo อบรม (§2.3); ไฟล์ `training/snapshot-allowlist.txt` ใน repo หลัก — SHA-256 ของฉบับที่ใช้บันทึกใน annotation ของแต่ละ tag |
 | **tag ชุดอบรม** | tag แบบ annotated ใน repo อบรม: `training-v1.0.0-rc.1` (ชุดทดลอง Windows), `training-v1.0.0` (ชุดแจก), `training-v1.0.1` (แก้ด่วน), `training-v1.1.0` (ปรับปรุงทั่วไป). **annotation ของ tag คือบันทึกต้นทางที่ใช้อ้างอิง** (บรรทัด `main-commit:` และ `allowlist-sha256:`) |
+| **แพ็กเกจ Dataset อบรม** | ไฟล์ `.zip` เดียวที่ผู้ถือข้อมูลอนุมัติ แนบเป็น **asset ของ private GitHub Release** ของ tag ใน repo อบรม (ไม่อยู่ใน Git commit) เป็น Dataset หลักของการอบรม. RC เป็น pre-release; final tag ชี้ commit เดียวกับ RC ที่ผ่าน Windows และ final Release แนบ ZIP ไฟล์เดิม (SHA-256 ตรง). ถ้า ZIP เปลี่ยนต้องออก RC ใหม่. Integration Lead ประกาศ Dataset ID และ SHA-256 ใน issue; ทีมติดตั้งตาม [รับและตรวจแพ็กเกจ](../training/docs/dataset-package.md). Dataset สังเคราะห์ใช้เฉพาะ automated tests และกรณีสำรอง |
 | **manifest** | ทะเบียน `snapshot-manifest.json` บน `main` ของ repo อบรม จับคู่ commit repo หลัก → commit/tag repo อบรม; เพิ่มรายการ **หลัง** ติด tag (commit ที่ติด tag จึงไม่มีรายการของตัวเอง) (§2.6, §9); แม่แบบตั้งต้นคือ `training/root-files/snapshot-manifest.json` ใน repo หลัก |
 
 SHA ในคู่มือเป็นตัวอย่างที่ตั้งใจให้ดูไม่เหมือนจริง เช่น `1111111111111111111111111111111111111111`; ในคำสั่งใช้ตัวแทน `<MAIN_SHA>`, `<TRAINING_SHA>`, `<MERGE_SHA>` ซึ่งต้องแทนด้วยค่าจริงจาก `git rev-parse` ทุกครั้ง
@@ -87,8 +88,8 @@ allowlist อยู่ที่ `training/snapshot-allowlist.txt` ใน repo �
 
 | กลุ่ม | เนื้อหา |
 |---|---|
-| รวม (ตามไฟล์ allowlist) | โค้ดแอปและส่วนกลาง (`app.py`, `config.py`, `requirements.txt`, `.gitignore`, `.github/`, `core/`, `templates/`, `static/`, importer/validator/verifier ใน `importers/foxpro/`), `module_template/`, `audit_modules/__init__.py`, `audit_modules/sample/`, สคริปต์ Windows สามไฟล์, ตัวสร้าง Dataset สังเคราะห์ `scripts/create_synthetic_dataset.py`, tests ของโค้ดที่รวม, เอกสารทั่วไปใน `docs/` ที่แจกได้ตามเดิม (architecture, module-development, data-explorer, result-export, ui-guidelines, import-validation, คู่มือนี้) เอกสารฉบับอบรม `training/docs/`, สกิล Antigravity 5 ไฟล์ `.agents/skills/<ชื่อ>/SKILL.md` (รายไฟล์ ไม่ใส่ทั้ง `.agents/`) และ `docs/antigravity-workshop.md` |
-| ฉบับอบรมแทนฉบับภายใน | `training/docs/getting-started.md`, `testing.md`, `ai-governance.md`, `shared-modules.md`, `acceptance.md` — ฉบับใน `docs/` ของ repo หลักมีรายละเอียดภายในจึงไม่คัด. allowlist คัดไฟล์ไป **path เดิม** เปลี่ยนชื่อระหว่างทางไม่ได้ จึงเก็บฉบับอบรมไว้ใต้ `training/docs/` ทั้งสอง repo และเอกสารที่แจกลิงก์ถึงฉบับอบรม |
+| รวม (ตามไฟล์ allowlist) | โค้ดแอปและส่วนกลาง (`app.py`, `config.py`, `requirements.txt`, `.gitignore`, `.github/`, `core/`, `templates/`, `static/`, importer/validator/verifier ใน `importers/foxpro/`), `module_template/`, `audit_modules/__init__.py`, `audit_modules/sample/`, สคริปต์ Windows สามไฟล์, เครื่องมือติดตั้งแพ็กเกจ `scripts/dataset_package.py`, ตัวสร้าง Dataset สังเคราะห์ `scripts/create_synthetic_dataset.py`, tests ของโค้ดที่รวม, เอกสารทั่วไปใน `docs/` ที่แจกได้ตามเดิม (architecture, module-development, data-explorer, result-export, ui-guidelines, import-validation, คู่มือนี้) เอกสารฉบับอบรม `training/docs/`, สกิล Antigravity 5 ไฟล์ `.agents/skills/<ชื่อ>/SKILL.md` (รายไฟล์ ไม่ใส่ทั้ง `.agents/`) และ `docs/antigravity-workshop.md` |
+| ฉบับอบรมแทนฉบับภายใน | `training/docs/getting-started.md`, `dataset-package.md`, `testing.md`, `ai-governance.md`, `shared-modules.md`, `acceptance.md` — ฉบับใน `docs/` ของ repo หลักมีรายละเอียดภายในจึงไม่คัด. allowlist คัดไฟล์ไป **path เดิม** เปลี่ยนชื่อระหว่างทางไม่ได้ จึงเก็บฉบับอบรมไว้ใต้ `training/docs/` ทั้งสอง repo และเอกสารที่แจกลิงก์ถึงฉบับอบรม |
 | เฉพาะ repo อบรม (ไม่อยู่ใน allowlist) | `README.md`, `AGENTS.md`, `CHANGELOG.md`, `snapshot-manifest.json`, `docs/data-dictionary/proposals/README.md` — ตั้งต้นจาก `training/root-files/` ครั้งเดียวตอนสร้างชุดแรก (§2.4) แล้วแก้ผ่าน PR ใน repo อบรม; sync ไม่ลบหรือเขียนทับเพราะไม่อยู่ในรายการไฟล์ของ snapshot |
 | ไม่รวม | `README.md`, `AGENTS.md`, `CHANGELOG.md` ของ repo หลัก; สคริปต์เตรียมข้อมูล/ดิกอื่นใน `scripts/` และ tests ของมัน; ตัวนำเข้าแบบแปลงค่าและไฟล์กฎแปลงค่าใน `importers/foxpro/` (กฎแปลงข้อมูลจริงรายตาราง/ฟิลด์ ไม่จำเป็นต่อการอบรม — allowlist ระบุเฉพาะ importer, validator และ verifier); เอกสารภายใน (สถานะโครงการ, decisions, delivery plan, GitHub workflow, Windows runbook, เอกสารทีม, เอกสารดิกและ privacy/import ของข้อมูลจริง, ฉบับภายในของห้าเอกสารข้างต้น); `training/snapshot-allowlist.txt` และ `training/root-files/` |
 | รวม (ดิกฉบับอบรม) | `docs/data-dictionary/mem-loan-1.9.md` และ `.json` สร้างด้วย `--edition training`: คงสถานะ `inferred`/`unknown`, ไม่มีชุดคำถาม ค่าแถว จำนวนแถว หรือวิธีแปลงรายฟิลด์. ผ่านการตรวจ privacy โดย Integration Lead 13 ธ.ค. 2569 (การรับรองผูกกับ SHA-256 ของฉบับผู้สมัคร และไม่ใช่การยืนยันความหมาย). อยู่ใน allowlist รายไฟล์ (ห้ามใส่ทั้ง `docs/data-dictionary/` เพราะมีเอกสารเฉพาะ repo หลักและโฟลเดอร์ proposals ของทีม). ถ้าสร้างใหม่แล้วเนื้อหาเปลี่ยนนอกจากสถานะเผยแพร่/ชื่อผู้ตรวจ/วันที่ ต้องส่งตรวจ privacy ใหม่ก่อนคัด |
@@ -187,7 +188,7 @@ EOF
 echo "exit=$?"                 # ต้องเป็น exit=0
 ```
 
-จากนั้นสร้าง Dataset สังเคราะห์และ smoke กับ Dataset (ตรงกับ Acceptance ข้อ 6–9):
+จากนั้น smoke อัตโนมัติกับ Dataset สังเคราะห์ (ตรวจว่า snapshot เปิด Explorer, โมดูลตัวอย่าง และ export ได้; **ไม่แทน** Acceptance ข้อ 6–14 ซึ่งทีม Windows ทำกับแพ็กเกจ Dataset อบรมใน §2.7):
 
 ```sh
 cd ~/work/snapshot-staging
@@ -307,15 +308,22 @@ EOF
 
 ใน PR ทะเบียนเดียวกัน เพิ่มรายการรุ่นใน `CHANGELOG.md` ของ repo อบรม (ไฟล์เฉพาะ repo อบรม ไม่ใช่ของ repo หลัก). repo หลักบันทึกใน `CHANGELOG.md` ของตนผ่าน PR ว่า tag ใดคัดจาก commit ใด
 
-### 2.7 ทีม Windows ทดสอบชุดเดียวกับที่จะแจก — [ทีม]
+### 2.7 ทีม Windows ทดสอบโค้ดคู่กับแพ็กเกจที่จะแจก — [ทีม]
 
-ทีม Windows clone **repo อบรมจริง** ที่ tag rc ที่ประกาศ (`<RC_TAG>` เช่น `training-v1.0.0-rc.1`; ไม่ใช้สำเนาจาก Mac) ในโฟลเดอร์ใหม่ที่ยังไม่มี Dataset. ทำตามลำดับใน [Acceptance ฉบับอบรม](../training/docs/acceptance.md):
+หน่วยที่ทดสอบและแจกคือ **tag rc + แพ็กเกจ Dataset อบรมคู่เดียวกัน**. ก่อนให้ทีม Windows เริ่ม Integration Lead ประกาศใน issue ของ repo อบรม:
+- `<RC_TAG>`
+- Dataset ID
+- SHA-256 ของแพ็กเกจ
 
-ขั้น 1 — clone, ติดตั้ง, tests (Acceptance ข้อ 1–4):
+Integration Lead สร้าง GitHub Release ของ `<RC_TAG>` เป็น **pre-release** และผู้ถือข้อมูลแนบ `<DATASET_ID>.zip` เป็น asset ของ Release นั้น (ZIP ไม่อยู่ใน Git commit และไม่แนบใน issue). ผู้ถือข้อมูลอัปโหลดเฉพาะหลังอนุมัติช่องทาง GitHub Release แล้ว. แพ็กเกจต้องเป็นฉบับที่ผู้ถือข้อมูลอนุมัติแล้วเท่านั้น (ขั้นตอนสร้างและอนุมัติอยู่ใน repo หลัก ไม่อยู่ในชุดอบรม). ถ้ายังไม่มีแพ็กเกจที่อนุมัติ ห้ามประกาศ rc นั้นว่าพร้อมแจก
+
+ทีม Windows clone **repo อบรมจริง** ที่ tag rc (เช่น `training-v1.0.0-rc.1`; ไม่ใช้สำเนาจาก Mac) ในโฟลเดอร์ใหม่ที่ยังไม่มี Dataset. ทำตามลำดับใน [Acceptance ฉบับอบรม](../training/docs/acceptance.md):
+
+ขั้น 1 — ติดตั้ง: clone, setup, tests (Acceptance ข้อ 1–4):
 
 ```bat
 cd /d C:\work
-git clone https://github.com/example-org/cats-next-training.git
+git clone https://github.com/Thichaz/cats-next-training.git
 cd cats-next-training
 git switch -c team-win/<RC_TAG>-check <RC_TAG>
 git rev-parse HEAD
@@ -325,28 +333,45 @@ scripts\check-environment.bat
 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --import-mode=importlib
 ```
 
-ขั้น 2 — smoke ก่อนมี Dataset (Acceptance ข้อ 5): `dir` ต้องตอบว่าไม่พบไฟล์ (ยังไม่มี Dataset) แล้วเปิดแอปตรวจ 4 ข้อใน [คู่มือทดสอบ](../training/docs/testing.md) ข้อ 2 แล้วหยุดด้วย Ctrl+C:
+ขั้น 2 — smoke ก่อนมี Dataset (Acceptance ข้อ 5): `dir` ต้องตอบว่าไม่พบไฟล์ (ยังไม่มี Dataset). จากนั้นเปิดแอป ตรวจ 4 ข้อใน [คู่มือทดสอบ](../training/docs/testing.md) ข้อ 2 แล้วหยุดด้วย Ctrl+C:
 
 ```bat
 dir /b local_data\datasets
 scripts\start.bat
 ```
 
-ขั้น 3 — สร้าง Dataset สังเคราะห์และทดสอบกับ Dataset (Acceptance ข้อ 6–12):
+ขั้น 3 — ดาวน์โหลด → ตรวจ checksum → วางแพ็กเกจ → technical verifier → ความสัมพันธ์ (Acceptance ข้อ 6–8 และ 11). ดาวน์โหลด `<DATASET_ID>.zip` ใต้ **Assets** ของ `https://github.com/Thichaz/cats-next-training/releases/tag/<RC_TAG>` (ไม่ใช่ Source code) และเก็บไว้นอกโฟลเดอร์ repo:
 
 ```bat
-.venv\Scripts\python.exe -m scripts.create_synthetic_dataset
+if not exist C:\cats-data mkdir C:\cats-data
+certutil -hashfile C:\cats-data\<DATASET_ID>.zip SHA256
 scripts\start.bat
 ```
 
-ทำ Acceptance ให้ครบ 12 ข้อ (เลือก `synthetic_demo`, สำรวจข้อมูล, โมดูลตัวอย่าง, เปิด CSV/XLSX ใน Excel, คัดลอกแม่แบบโมดูลตาม [Module Development](module-development.md)) และรายงานใน issue ของ repo อบรม: SHA ที่ทดสอบ, Windows/Python/Excel version, จำนวน tests ผ่าน/ล้ม — ไม่แนบข้อมูลจริง. การทดสอบกับ Dataset วงจำกัดเป็นขั้นเพิ่มเติมตามสิทธิ์ (§8) ไม่ใช่เงื่อนไขของ rc
+รับแพ็กเกจที่ `http://127.0.0.1:8080/datasets` การ์ด **งานที่ 1 · รับชุดข้อมูลอบรมที่แจก** (เลือก ZIP + วาง SHA-256) ไม่ต้องปลดล็อก; รหัสจากคอนโซลใช้เฉพาะงานที่ 2 ข้อมูลหน่วยงานจริง. วิธีสำรองเมื่อหน้าเว็บรับไฟล์ไม่ได้: `.venv\Scripts\python.exe -m scripts.dataset_package install --package C:\cats-data\<DATASET_ID>.zip --sha256 <SHA-256 ที่ประกาศ>`. จากนั้นใน Command Prompt อีกหน้าต่าง:
 
-ถ้าพบปัญหา: แก้ใน repo หลักก่อน (§3) แล้วออก rc ถัดไป (`training-v1.0.0-rc.2`, `rc.3`, …) และให้ทีม Windows ทดสอบซ้ำ. ชุดแจก `training-v1.0.0` ติดจาก **rc ล่าสุดที่ทีม Windows รายงานว่าผ่าน** (ผ่านตั้งแต่ `rc.1` ก็ใช้ `rc.1`) โดยชี้ **commit เดียวกัน** แม้ `main` จะมี commit ของทะเบียนต่อท้ายแล้วก็ตาม. คำสั่งด้านล่างตรวจว่า rc ที่ใส่เป็น rc ล่าสุดจริง และคัดลอกสามบรรทัดต้นทางจาก annotation ของ rc นั้น (ไม่พิมพ์ SHA เอง):
+```bat
+.venv\Scripts\python.exe -m importers.foxpro.verify --dataset-id <DATASET_ID>
+.venv\Scripts\python.exe -m scripts.dataset_package check-relationships --dataset-id <DATASET_ID>
+```
+
+ขั้น 4 — ตรวจในเว็บ: หน้า Dataset/Explorer, ภาษาไทย, ความเร็ว, CSV/XLSX ใน Excel, คัดลอกแม่แบบโมดูล, พอร์ต และ `git status` (Acceptance ข้อ 9–17)
+
+รายงานผลใน issue ของ repo อบรม:
+- SHA ของโค้ดที่ทดสอบ
+- Dataset ID และ SHA-256 ของแพ็กเกจ
+- Windows/Python/Excel version
+- จำนวน tests ผ่าน/ล้ม
+- เวลาที่จดในข้อ 13
+
+ห้ามแนบค่าข้อมูล ภาพหน้าจอที่เห็นค่า หรือไฟล์ export. ผลที่ทำด้วยกรณีสำรอง (Dataset สังเคราะห์) ไม่นับเป็นการผ่าน rc สำหรับแจก
+
+ถ้าพบปัญหาในโค้ด ให้แก้ใน repo หลักก่อน (§3) แล้วออก rc ถัดไป (`training-v1.0.0-rc.2`, `rc.3`, …) และให้ทีม Windows ทดสอบซ้ำ. ถ้าพบปัญหาในแพ็กเกจ ผู้ถือข้อมูลต้องสร้างแพ็กเกจใหม่ที่มี Dataset ID ใหม่และ SHA-256 ใหม่ แล้วออก rc ถัดไปเพื่อทดสอบคู่ใหม่ แม้โค้ดจะไม่เปลี่ยน. ชุดแจก `training-v1.0.0` ติดจาก **rc ล่าสุดที่ทีม Windows รายงานว่าผ่าน** (ผ่านตั้งแต่ `rc.1` ก็ใช้ `rc.1`) โดยชี้ **commit เดียวกัน** แม้ `main` จะมี commit ของทะเบียนต่อท้ายแล้วก็ตาม. คำสั่งด้านล่างตรวจว่า rc ที่ใส่เป็น rc ล่าสุดจริง และคัดลอกสามบรรทัดต้นทางจาก annotation ของ rc นั้น (ไม่พิมพ์ SHA เอง):
 
 ```sh
 cd ~/work/cats-next-training
 git fetch origin --tags
-PASSED_RC='training-v1.0.0-rc.<N>'      # rc ที่ผ่านตามรายงานของทีม Windows
+PASSED_RC='training-v1.0.0-rc.<N>'      # rc ที่ผ่านคู่กับแพ็กเกจที่จะแจก ตามรายงานของทีม Windows
 LATEST_RC=$(git tag -l 'training-v1.0.0-rc.*' --sort=-v:refname | head -n 1)
 echo "ผ่าน: $PASSED_RC / ล่าสุด: $LATEST_RC"
 git for-each-ref --format='%(contents)' "refs/tags/$PASSED_RC" | grep -E '^(main-repository|main-commit|allowlist-sha256): ' > ~/work/tmp/rc-origin.txt
@@ -355,7 +380,19 @@ test "$PASSED_RC" = "$LATEST_RC" && test "$(wc -l < ~/work/tmp/rc-origin.txt | t
   && git push origin training-v1.0.0
 ```
 
-ถ้า rc ที่ผ่านไม่ใช่ rc ล่าสุด (เช่น ออก `rc.2` แล้วแต่ยังไม่ได้ทดสอบ) คำสั่งจะไม่ติด tag: ให้ทดสอบ rc ล่าสุดก่อน. จากนั้นเพิ่มทะเบียนตาม §2.6 (รายการ `training-v1.0.0` ใช้ `previous_tag` = rc ที่ผ่าน; rc ก่อนหน้าทำเครื่องหมายเป็น `superseded`)
+ถ้า rc ที่ผ่านไม่ใช่ rc ล่าสุด (เช่น ออก `rc.2` แล้วแต่ยังไม่ได้ทดสอบ) คำสั่งจะไม่ติด tag: ให้ทดสอบ rc ล่าสุดก่อน. จากนั้นเพิ่มทะเบียนตาม §2.6 (รายการ `training-v1.0.0` ใช้ `previous_tag` = rc ที่ผ่าน และ `dataset_package` เดียวกับ rc นั้น; rc ก่อนหน้าทำเครื่องหมายเป็น `superseded`). แพ็กเกจที่แจกต้องเป็นไฟล์เดียวกับที่ทีม Windows ทดสอบ (SHA-256 ตรงกัน)
+
+หลัง push tag ให้สร้าง Release ของ `training-v1.0.0` (ไม่ใช่ pre-release) และแนบ **ZIP ไฟล์เดิม** จาก Release ของ rc ที่ผ่าน แล้วตรวจ SHA-256 ของ asset ที่ดาวน์โหลดกลับ. ตัวอย่างคำสั่งของผู้ถือข้อมูล (ต้องมีสิทธิ์เขียน repo อบรม; ทำผ่านหน้าเว็บก็ได้). `<DATASET_ID>` และ SHA-256 ที่ประกาศมาจาก issue:
+
+```sh
+mkdir -p ~/work/tmp/final-asset && cd ~/work/tmp/final-asset
+gh release download "$PASSED_RC" --repo Thichaz/cats-next-training --pattern '<DATASET_ID>.zip'
+shasum -a 256 '<DATASET_ID>.zip'          # ต้องตรง SHA-256 ที่ประกาศคู่กับ rc
+gh release create training-v1.0.0 --repo Thichaz/cats-next-training --verify-tag \
+  --title training-v1.0.0 --notes 'Dataset ID และ SHA-256 ดู issue ประกาศรุ่น' '<DATASET_ID>.zip'
+```
+
+โฟลเดอร์ `~/work/tmp/final-asset` อยู่นอก repo. ลบ ZIP ในโฟลเดอร์นี้หลังตรวจ asset ของ final แล้ว. ถ้า ZIP เปลี่ยนต้องออก rc ใหม่และทดสอบคู่ใหม่ ห้ามแนบ ZIP อื่นใน final Release
 
 ## 3. อัปเดตจาก repo หลักไป repo อบรม
 
@@ -592,7 +629,11 @@ git switch -c team-win/check-v1.0.1 training-v1.0.1
 scripts\start.bat
 ```
 
-แก้ด่วนที่ต้องรีบ: ตรวจอย่างน้อย tests ทั้งสองโหมด + เปิดหน้าที่เกี่ยวกับการแก้ + หน้าสถานะโมดูล; ชุด minor: ตรวจครบตาม §2.7
+แพ็กเกจที่ติดตั้งแล้วใช้ต่อได้ถ้าประกาศว่าแพ็กเกจไม่เปลี่ยน. หลังสลับ tag ให้รัน `.venv\Scripts\python.exe -m importers.foxpro.verify --dataset-id <DATASET_ID>` และ `.venv\Scripts\python.exe -m scripts.dataset_package check-relationships --dataset-id <DATASET_ID>` ซ้ำ
+
+**ขอบเขตการตรวจ:**
+- แก้ด่วนที่ต้องรีบ: ตรวจอย่างน้อย tests ทั้งสองโหมด, สองคำสั่งข้างบน, หน้าที่เกี่ยวกับการแก้ และหน้าสถานะโมดูล
+- ชุด minor หรือแพ็กเกจรุ่นใหม่: ตรวจครบตาม §2.7
 
 ### 6.3 ทีมที่มี branch เปิดอยู่รับ `main` ใหม่ — [ทีม]
 
@@ -620,7 +661,7 @@ git push
 
 ```bat
 cd /d C:\work
-git clone https://github.com/example-org/cats-next-training.git
+git clone https://github.com/Thichaz/cats-next-training.git
 cd cats-next-training
 git switch -c team-03/interest-check training-v1.0.0
 scripts\setup.bat
@@ -629,14 +670,26 @@ scripts\check-environment.bat
 .venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --import-mode=importlib
 ```
 
-ถ้าทำ [Acceptance ฉบับอบรม](../training/docs/acceptance.md) ให้ทำข้อ 5 (smoke ก่อนมี Dataset: `dir /b local_data\datasets` ต้องไม่พบไฟล์ แล้ว `scripts\start.bat`) ตรงนี้ก่อนสร้าง Dataset. จากนั้น:
+ถ้าทำ [Acceptance ฉบับอบรม](../training/docs/acceptance.md) ให้ทำข้อ 5 (smoke ก่อนมี Dataset: `dir /b local_data\datasets` ต้องไม่พบไฟล์ แล้ว `scripts\start.bat`) ตรงนี้ก่อนติดตั้งแพ็กเกจ. จากนั้นดาวน์โหลด `<DATASET_ID>.zip` ใต้ **Assets** ของ Release ของ tag (ไม่ใช่ Source code) ตรวจ SHA-256 และติดตั้งแพ็กเกจตาม [รับและตรวจแพ็กเกจ](../training/docs/dataset-package.md) ข้อ 2–5:
 
 ```bat
-.venv\Scripts\python.exe -m scripts.create_synthetic_dataset
+if not exist C:\cats-data mkdir C:\cats-data
+certutil -hashfile C:\cats-data\<DATASET_ID>.zip SHA256
 scripts\start.bat
 ```
 
-ทั้ง 10 ทีมและทีม Windows เริ่มจาก tag เดียวกัน `training-v1.0.0` และสร้าง Dataset สังเคราะห์ชุดเดียวกันด้วยคำสั่งเดียวกัน (ค่าเริ่มต้นให้ผลเหมือนกันทุกเครื่อง); ชื่อ branch ขึ้นต้นด้วยรหัสทีม. ขั้นตอนใช้งานแอปอยู่ใน [เริ่มต้นใช้งาน](../training/docs/getting-started.md)
+รับแพ็กเกจที่ `http://127.0.0.1:8080/datasets` การ์ด **งานที่ 1 · รับชุดข้อมูลอบรมที่แจก** (เลือก ZIP + วาง SHA-256) ไม่ต้องปลดล็อก; รหัสจากคอนโซลใช้เฉพาะงานที่ 2 ข้อมูลหน่วยงานจริง. วิธีสำรองเมื่อหน้าเว็บรับไฟล์ไม่ได้: `.venv\Scripts\python.exe -m scripts.dataset_package install --package C:\cats-data\<DATASET_ID>.zip --sha256 <SHA-256 ที่ประกาศ>`. จากนั้นใน Command Prompt อีกหน้าต่าง:
+
+```bat
+.venv\Scripts\python.exe -m importers.foxpro.verify --dataset-id <DATASET_ID>
+.venv\Scripts\python.exe -m scripts.dataset_package check-relationships --dataset-id <DATASET_ID>
+```
+
+**จุดเริ่มต้นเดียวกันทุกทีม:**
+- ทั้ง 10 ทีมและทีม Windows เริ่มจาก tag เดียวกัน `training-v1.0.0` และแพ็กเกจเดียวกัน (SHA-256 เดียวกัน)
+- ชื่อ branch ขึ้นต้นด้วยรหัสทีม
+- ถ้ายังไม่ได้รับแพ็กเกจ ให้ใช้กรณีสำรองด้วย Dataset สังเคราะห์ ([รับและตรวจแพ็กเกจ](../training/docs/dataset-package.md) ข้อ 6)
+- ขั้นตอนใช้งานแอปอยู่ใน [เริ่มต้นใช้งาน](../training/docs/getting-started.md)
 
 ### 7.2 Commit, push และเปิด PR
 
@@ -657,9 +710,22 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
 
 ## 8. ข้อมูลและการตรวจรับ
 
-- ทุกทีมพัฒนาและทดสอบด้วย Dataset สังเคราะห์ (`scripts.create_synthetic_dataset`); tests ใช้ข้อมูลสังเคราะห์เท่านั้น
-- Dataset วงจำกัดเป็น **การทดสอบเพิ่มเติมตามสิทธิ์** ไม่ใช่เงื่อนไขให้ทีมเริ่มพัฒนา: ส่งแยกจาก Git ผ่านช่องทางจำกัดสิทธิ์ตาม `docs/workshop-windows-runbook.md` (เฉพาะ repo หลัก) และขอบเขตที่ผู้กำกับโครงการอนุมัติ; วางใน `local_data\datasets\` ซึ่งอยู่ใน `.gitignore`
-- README, issue, PR, commit message, log และภาพหน้าจอ **ต้องไม่มีค่าแถว** token รายแถว วันที่รายแถว ชื่อบุคคล/สหกรณ์ หรือพาธต้นทาง; รายงานได้เพียงชื่อตาราง/ฟิลด์ จำนวนรวม ผลผ่าน/ไม่ผ่าน และข้อจำกัด. ภาพหน้าจอใช้ Dataset สังเคราะห์หรือปิดข้อมูลก่อนแนบ
+**Dataset ที่ใช้:**
+- Dataset หลักของการอบรมคือ **แพ็กเกจ Dataset อบรม** ที่ผู้ถือข้อมูลอนุมัติ ไฟล์เดียวกันทุกทีม
+- แนบเป็น asset ของ private GitHub Release ของ tag ใน repo อบรม (ไม่อยู่ใน Git commit) ตามขอบเขตที่ผู้ถือข้อมูลอนุมัติ
+- ผ่านการปกปิดแต่ **ไม่ใช่ข้อมูลนิรนาม**
+- SHA-256 ประกาศใน issue แยกจากตัวไฟล์
+- ติดตั้งด้วย `scripts.dataset_package` ลง `local_data\datasets\` ซึ่งอยู่ใน `.gitignore` ([รับและตรวจแพ็กเกจ](../training/docs/dataset-package.md))
+- การสร้างและอนุมัติแพ็กเกจเป็นงานของผู้ถือข้อมูลใน repo หลัก. เครื่องมือแปลงข้อมูลและกฎการแปลงไม่อยู่ใน repo อบรม
+
+**ข้อมูลสังเคราะห์:**
+- ใช้กับ automated tests, fixture, ภาพหน้าจอ/ค่าที่ส่งให้ AI และกรณีสำรอง (`scripts.create_synthetic_dataset`)
+- ห้ามคัดค่าจากแพ็กเกจไปเป็น fixture
+
+**สิ่งที่ห้ามใส่:**
+- ห้าม commit, push หรือแนบแพ็กเกจ `.zip`, DBF/FPT, SQLite หรือไฟล์ export ใน Git/issue/PR
+- README, issue, PR, commit message, log และภาพหน้าจอ **ต้องไม่มีค่าแถว** token รายแถว วันที่รายแถว ชื่อบุคคล/สหกรณ์ หรือพาธต้นทาง. รายงานได้เพียงชื่อตาราง/ฟิลด์ จำนวนรวม ผลผ่าน/ไม่ผ่าน เวลา และข้อจำกัด
+- ภาพหน้าจอใช้ Dataset สังเคราะห์ หรือปิดข้อมูลก่อนแนบ
 - ห้ามส่งข้อมูลจำกัดสิทธิ์ไปบริการ AI ภายนอก (AGENTS.md)
 - ตรวจรับเครื่องตาม [Acceptance ฉบับอบรม](../training/docs/acceptance.md); `technical_status=passed` ของ Dataset ไม่ใช่การอนุญาตใช้ข้อมูล
 
@@ -682,6 +748,7 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
       "created_by": "Integration Lead",
       "privacy_review": "ผ่าน — Integration Lead, 2026-12-13",
       "tests_macos": "ผ่านทั้งสองโหมด",
+      "dataset_package": {"dataset_id": "<DATASET_ID>", "sha256": "9999999999999999999999999999999999999999999999999999999999999999"},
       "windows_check": "ไม่ผ่าน — setup ล้ม (issue #1)",
       "status": "superseded"
     },
@@ -694,7 +761,8 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
       "previous_tag": "training-v1.0.0-rc.1",
       "privacy_review": "ผ่าน — Integration Lead, 2026-12-15",
       "tests_macos": "ผ่านทั้งสองโหมด",
-      "windows_check": "ผ่าน — team-win, Windows 11, Python 3.12, 2026-12-15",
+      "dataset_package": {"dataset_id": "<DATASET_ID>", "sha256": "9999999999999999999999999999999999999999999999999999999999999999"},
+      "windows_check": "ผ่าน — team-win, Windows 11, Python 3.12, 2026-12-15 (คู่กับแพ็กเกจข้างบน)",
       "status": "distributed"
     },
     {
@@ -713,15 +781,15 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
 }
 ```
 
-`allowlist_sha256` คำนวณจากไฟล์ allowlist ที่ `main_commit`: `git show <MAIN_SHA>:training/snapshot-allowlist.txt | shasum -a 256`. `training_commit` อ่านด้วย `git rev-parse '<tag>^{commit}'` หลังติด tag. `status`: `candidate` (rc รอผล), `superseded` (rc ที่ถูกแทน), `distributed` (แจกแล้ว), `withdrawn` (ถูกย้อนตาม §3.6)
+`allowlist_sha256` คำนวณจากไฟล์ allowlist ที่ `main_commit`: `git show <MAIN_SHA>:training/snapshot-allowlist.txt | shasum -a 256`. `training_commit` อ่านด้วย `git rev-parse '<tag>^{commit}'` หลังติด tag. `dataset_package` คือ Dataset ID และ SHA-256 ของแพ็กเกจที่ทดสอบคู่กับ tag นั้น (ไม่มีข้อมูลในทะเบียน มีเพียง ID และ hash); รายการแก้ด่วนที่ไม่เปลี่ยนแพ็กเกจละช่องนี้ได้. `status`: `candidate` (rc รอผล), `superseded` (rc ที่ถูกแทน), `distributed` (แจกแล้ว), `withdrawn` (ถูกย้อนตาม §3.6)
 
 ## 10. ไทม์ไลน์เป้าหมายและเงื่อนไขเลื่อน
 
 | วันที่ | งาน | เงื่อนไขผ่าน |
 |---|---|---|
 | 12–13 ธ.ค. | ปิด review/งานค้างใน repo หลัก (§2.1), ตรวจข้อมูลอ่อนไหว (§2.2), PR allowlist (§2.3), สร้าง staging และทดสอบ (§2.4), สร้าง repo อบรม + `training-v1.0.0-rc.1` (§2.5–2.6) | working tree สะอาด, tests ผ่าน, privacy review ลงชื่อ, ยืนยันเจ้าของ repo/รายชื่อ (D01) |
-| 14 ธ.ค. | ทีม Windows ทดลอง rc.1 จาก clone จริง (§2.7) | setup, tests สองโหมด, smoke, คัดลอกแม่แบบโมดูลผ่าน |
-| 15 ธ.ค. | แก้ปัญหาใน repo หลัก → sync → `rc.2` → ทีม Windows ทดสอบซ้ำ | rc ล่าสุดผ่านบน Windows |
+| 14 ธ.ค. | ทีม Windows ทดลอง rc.1 จาก clone จริง คู่กับแพ็กเกจที่อนุมัติ (§2.7) | Acceptance 17 ข้อผ่าน รวม checksum, verifier, ความสัมพันธ์, ภาษาไทย, ความเร็ว และ Excel |
+| 15 ธ.ค. | แก้ปัญหาใน repo หลัก (หรือผู้ถือข้อมูลออกแพ็กเกจใหม่) → `rc.2` → ทีม Windows ทดสอบคู่ใหม่ | rc ล่าสุดผ่านบน Windows คู่กับแพ็กเกจที่จะแจก |
 | 16 ธ.ค. | ตรึง `training-v1.0.0` ที่ commit เดียวกับ rc ที่ผ่าน, manifest, checklist §12, go/no-go | ผู้กำกับโครงการอนุมัติ |
 | 17–19 ธ.ค. | 10 ทีม clone และสร้าง branch จาก `training-v1.0.0` (§7.1); อัปเดตตาม §6 | — |
 
@@ -729,7 +797,7 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
 
 - ถึงเย็น 13 ธ.ค. งานค้างยังไม่ปิดหรือ privacy review ไม่ผ่าน → เลื่อนการทดลอง Windows ไป 15 ธ.ค. (ตัดรอบแก้เหลือหนึ่งรอบ) หรือคัด `<MAIN_SHA>` ที่ปิดแล้วก่อนหน้าโดยไม่รวมงานค้าง
 - 15 ธ.ค. Windows ยังไม่ผ่าน → ไม่ติด `training-v1.0.0`; เลื่อนวันแจกทีละวันจนกว่า rc จะผ่าน หรือผู้กำกับโครงการตัดสินแจกเฉพาะส่วนที่ผ่านพร้อมรายการข้อจำกัด (เช่น ใช้ Dataset สังเคราะห์สำหรับพัฒนาโมดูล)
-- Dataset วงจำกัดยังไม่ผ่านการตรวจของผู้รับผิดชอบข้อมูล → แจกโค้ดตามกำหนดได้ แต่ไม่ส่ง Dataset; ทีมพัฒนากับข้อมูลสังเคราะห์
+- แพ็กเกจ Dataset อบรมยังไม่ได้รับอนุมัติจากผู้ถือข้อมูล → ไม่ติด `training-v1.0.0` เป็นชุดแจกคู่ข้อมูล. ผู้กำกับโครงการเลือกได้ระหว่างเลื่อนวันแจก หรือแจกเฉพาะโค้ดพร้อมประกาศว่าใช้กรณีสำรอง (Dataset สังเคราะห์) จนกว่าจะออก rc คู่กับแพ็กเกจที่อนุมัติ
 - พบข้อมูลจำกัดสิทธิ์ใน snapshot → หยุดทุกขั้น, ไม่แจก, สร้าง repo อบรมใหม่จาก snapshot ที่แก้แล้ว
 
 ## 11. สถานการณ์ตัวอย่าง
@@ -763,13 +831,14 @@ gh pr create --base main --head team-03/interest-check --title "team-03: interes
 - [ ] repo อบรมเป็น private, ประวัติเริ่มจาก snapshot (ไม่ใช่ fork/mirror), เจ้าของบัญชียืนยันตาม D01
 - [ ] ไฟล์เฉพาะ repo อบรม (README, AGENTS, CHANGELOG, manifest, proposals README) มาจาก `training/root-files/` และ CHANGELOG มีรายการของ tag ที่แจก
 - [ ] `training_repository` ใน manifest เป็นชื่อที่ยืนยันแล้ว ใส่ก่อน commit snapshot แรก และตรงกับ repo ที่สร้างจริง (§2.5; คำสั่งตรวจ §2.6 แสดง "ตรง")
-- [ ] `scripts.create_synthetic_dataset` บน Windows ได้ `passed` และ Explorer/โมดูลตัวอย่าง/export ผ่านตาม Acceptance ฉบับอบรม
+- [ ] แพ็กเกจ Dataset อบรมได้รับอนุมัติจากผู้ถือข้อมูล; Dataset ID และ SHA-256 ประกาศใน issue และบันทึกใน `dataset_package` ของทะเบียน; ZIP เป็น asset ของ Release (rc เป็น pre-release; final แนบ ZIP ไฟล์เดิม) ไม่อยู่ใน Git commit/issue
+- [ ] บน Windows: checksum ตรง, รับแพ็กเกจผ่านหน้า `/datasets` ผ่าน (หรือ CLI สำรอง), verifier `passed`, `check-relationships` ผ่านครบ, หน้า Dataset/Explorer, ภาษาไทย, ความเร็ว และ CSV/XLSX ใน Excel ผ่านตาม Acceptance ฉบับอบรม
 - [ ] annotation ของ `training-v1.0.0` และทุก rc มี `main-commit` และ `allowlist-sha256`
 - [ ] ทะเบียน `snapshot-manifest.json` **บน `origin/main`** (ไม่ใช่ที่ tag) มีรายการ rc ทุกตัวและ `training-v1.0.0`; คำสั่งตรวจทะเบียน §2.6 แสดง "ตรง" ทุกรายการ (exit 0)
-- [ ] ทีม Windows clone repo อบรมจริงที่ commit เดียวกับ `training-v1.0.0`: setup, check-environment, tests สองโหมด, smoke, คัดลอกแม่แบบโมดูล ผ่าน (บันทึก SHA, Windows/Python version)
+- [ ] ทีม Windows clone repo อบรมจริงที่ commit เดียวกับ `training-v1.0.0` และทดสอบคู่กับแพ็กเกจที่จะแจก: Acceptance 17 ข้อผ่าน (บันทึก SHA, SHA-256 ของแพ็กเกจ, Windows/Python/Excel version)
 - [ ] tag `training-v1.0.0` ชี้ commit เดียวกับ **rc ล่าสุด** ที่ผ่านบน Windows (คำสั่ง §2.7) และ push แล้ว
 - [ ] สิทธิ์: 11 ทีมได้สิทธิ์เฉพาะ repo อบรม; ทุกคนรับทราบกติกา §1 (ไม่ push `main`, ไม่ force push, ไม่ลบ tag)
-- [ ] issue ประกาศ: tag, คำสั่ง §7.1, ช่องทางขอความช่วยเหลือ, รอบอัปเดต §6
+- [ ] issue ประกาศ: tag, Dataset ID + SHA-256 ของแพ็กเกจ และลิงก์ Release ของ tag (ไม่แนบไฟล์), คำสั่ง §7.1, ช่องทางขอความช่วยเหลือ, รอบอัปเดต §6
 - [ ] การแบ่งตาราง/ฟิลด์ดิกต่อทีม และโฟลเดอร์ `docs/data-dictionary/proposals/` พร้อม
-- [ ] Dataset วงจำกัด: ผ่านการตรวจของผู้รับผิดชอบข้อมูลและส่งแยกจาก Git — หรือบันทึกว่าใช้ Dataset สังเคราะห์
+- [ ] ทุกทีมได้แพ็กเกจไฟล์เดียวกับที่ทีม Windows ทดสอบ (SHA-256 ตรง) — หรือผู้กำกับโครงการบันทึกว่าแจกโค้ดพร้อมกรณีสำรอง
 - [ ] ผู้กำกับโครงการอนุมัติ go/no-go

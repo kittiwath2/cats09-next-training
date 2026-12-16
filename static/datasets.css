@@ -1,0 +1,425 @@
+/* ==========================================================================
+   CATS Next — Dataset Management (/datasets) Styles
+   Uses central design tokens only (all 4 themes, 5 palettes, 4 fonts, 320px+).
+   ========================================================================== */
+
+.intake-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-5) 0 var(--space-6);
+  align-items: start;
+}
+
+.intake-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.intake-card-agency {
+  border-color: var(--color-danger-border);
+}
+
+.intake-desc {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.intake-footnote {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.agency-auth-gate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.agency-auth-gate h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.agency-auth-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.intake-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.intake-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+
+.intake-form input[type="text"],
+.intake-form input[type="password"],
+.intake-form input[type="file"],
+.intake-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-md);
+  background: var(--color-input-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.intake-form input[type="file"] {
+  padding: 0.35rem 0.5rem;
+}
+
+.intake-form select {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("./icons/select-chevron.svg");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.95rem;
+}
+
+.source-mode-fieldset {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.source-mode-fieldset legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.intake-form .radio-option {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.intake-form .radio-option input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+
+.source-input-group[hidden] {
+  display: none;
+}
+
+.intake-meta-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.intake-meta-fields > label:last-child {
+  grid-column: 1 / -1;
+}
+
+/* Live Progress Panel */
+.intake-progress[hidden] {
+  display: none;
+}
+
+.intake-progress {
+  border-left: 4px solid var(--color-info-bar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  scroll-margin-top: calc(var(--nav-offset) + 0.5rem);
+}
+
+.intake-progress-bar {
+  width: 100%;
+  height: 0.65rem;
+  border-radius: var(--radius-pill);
+  accent-color: var(--color-accent);
+}
+
+.intake-progress-label {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.intake-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+/* Separated Verification Result (Structure/Rows vs Accounting Reconciliation) */
+.intake-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  scroll-margin-top: calc(var(--nav-offset) + 0.5rem);
+}
+
+.intake-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.intake-verdict-box {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.intake-verdict-box.tone-success {
+  border-color: var(--color-success-border);
+  border-left: 4px solid var(--color-success-bar);
+}
+
+.intake-verdict-box.tone-danger {
+  border-color: var(--color-danger-border);
+  border-left: 4px solid var(--color-danger-bar);
+}
+
+.intake-verdict-box.tone-warning {
+  border-color: var(--color-warning-border);
+  border-left: 4px solid var(--color-warning-bar);
+}
+
+.intake-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.intake-verdict-head h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.intake-checks-detail {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-2);
+}
+
+.intake-checks-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  color: var(--color-link);
+}
+
+.intake-check-list,
+.intake-manual-list {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.intake-check-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.intake-check-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.datasets-list-heading {
+  margin-top: var(--space-6);
+}
+
+.privacy-callout-danger {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+  font-weight: 600;
+}
+
+.dbf-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+}
+
+.dbf-steps li {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+}
+
+.dbf-steps li.is-current {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-fg);
+  font-weight: 600;
+}
+
+.dbf-confirm {
+  border-color: var(--color-warning-border);
+}
+
+.dbf-confirm .action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.agency-cycle {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.agency-cycle h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.agency-cycle-steps {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.agency-ack {
+  margin: 0 0 var(--space-3);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.dataset-delete {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.dataset-delete summary {
+  cursor: pointer;
+  color: var(--color-danger-fg);
+  font-weight: 600;
+}
+
+.dataset-delete input[type="text"] {
+  width: 100%;
+}
+
+.dataset-delete form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+button.danger {
+  background: var(--color-danger-bg);
+  border: 2px solid var(--color-danger-bar);
+  color: var(--color-danger-fg);
+}
+
+.leftover-list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.inline-form {
+  display: inline-block;
+  margin-left: var(--space-2);
+}
+
+@media (max-width: 960px) {
+  .intake-grid,
+  .intake-verdict-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .intake-meta-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .intake-verdict-box {
+    padding: var(--space-3);
+  }
+
+  .dbf-steps li {
+    flex: 1 1 100%;
+  }
+
+  .dbf-confirm .action-row > form,
+  .dbf-confirm .action-row button {
+    width: 100%;
+  }
+}

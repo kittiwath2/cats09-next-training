@@ -205,3 +205,25 @@ def test_cli_publishes_dataset_only_after_success(tmp_path: Path) -> None:
     assert (output / "demo_05" / "audit.sqlite").exists()
     assert (output / "demo_05" / "metadata.json").exists()
     assert json.loads((output / "demo_05" / "metadata.json").read_text(encoding="utf-8"))["source_system"] == "synthetic-demo"
+
+
+def test_vfp_b_double_table_needs_no_memo_file_but_memo_fields_and_dbase_b_still_do(tmp_path: Path) -> None:
+    from importers.foxpro.importer import requires_memo_file
+
+    assert requires_memo_file({"C", "B"}, 0x30) is False          # VFP: B is an in-record double
+    assert requires_memo_file({"C", "B", "M"}, 0x30) is True
+    assert requires_memo_file({"C", "G"}, 0x31) is True
+    assert requires_memo_file({"C", "B"}, 0x83) is True           # dBase: B is a memo pointer
+    assert requires_memo_file({"C", "N"}, 0x03) is False
+
+    source = tmp_path / "source"
+    source.mkdir()
+    fields = [("CODE", "C", 4, 0), ("RATE", "B", 8, 0)]
+    headerlen = 32 + 32 * len(fields) + 1
+    header = struct.pack("<BBBBLHHHBBLLLBBH", 0x30, 126, 12, 10, 1, headerlen, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    record = b" " + b"R001" + struct.pack("<d", 0.1)
+    (source / "RATES.DBF").write_bytes(
+        header + b"".join(_dbf_field(*f) for f in fields) + b"\r" + record + b"\x1a")
+    published = import_dataset(source, "demo_vfp_b", "Synthetic VFP double", tmp_path / "datasets")
+    with sqlite3.connect(published / "audit.sqlite") as conn:
+        assert conn.execute('SELECT "RATE" FROM "RATES"').fetchone()[0] == "0.1"

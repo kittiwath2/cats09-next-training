@@ -1,6 +1,6 @@
 # ส่วนกลางที่ใช้ร่วมกัน (ฉบับอบรม)
 
-**ใช้ร่วมกันได้** ในเอกสารนี้หมายถึงมี interface ให้โมดูลตรวจสอบหลายตัวเรียกใช้ และทดสอบด้วยข้อมูลสังเคราะห์แล้ว ไม่ได้หมายถึงผ่านการทดสอบกับข้อมูล Mem + Loan 1.9 จริงหรือได้รับอนุมัติให้ใช้ตรวจจริง
+**ใช้ร่วมกันได้** ในเอกสารนี้หมายถึงมี interface ให้โมดูลตรวจสอบหลายตัวเรียกใช้ และทดสอบด้วยข้อมูลสังเคราะห์แล้ว ไม่ได้หมายถึงได้รับอนุมัติให้ใช้ตรวจจริง. การทดสอบกับแพ็กเกจ Dataset อบรมบน Windows บันทึกใน [Acceptance ฉบับอบรม](acceptance.md)
 
 ## ส่วนกลาง
 
@@ -11,9 +11,10 @@
 | Dynamic Module Registry | `core/module_registry.py` · `manifest.json`; หน้า `/modules` | เพิ่มเมนูและ route จากโฟลเดอร์โมดูลโดยไม่แก้เมนูหลัก; แยกหมวดและตรวจระบบต้นทางที่รองรับ | ต้อง restart แอปหลังเพิ่มโมดูล |
 | Audit Result Standard | `core/reporting.py` · `AuditResult` | ทุกโมดูลส่ง status, counts, rule, scope, limitation, Dataset/Snapshot และตัวระบุรายการรูปแบบเดียวกัน | ยังไม่มีการจัดเก็บผลรันถาวร |
 | Result Export | `core/export.py` · `ResultItems`, `ExportLimits`, `build_export()`, `download_response()` | ส่ง `AuditResult` และรายการผลเป็น CSV/XLSX พร้อม metadata และป้องกันสูตร; ดู [คู่มือ Export](../../docs/result-export.md) | ตรวจการเปิดใน Excel บน Windows ตาม [คู่มือทดสอบ](testing.md) |
-| FoxPro Importer | `importers/foxpro/importer.py` · `import_dataset()` | สร้าง SQLite Dataset รูปแบบเดียวกันให้ทุกโมดูลอ่าน (ตัวสร้าง Dataset สังเคราะห์ใช้ importer นี้) | ทีมอบรมไม่ต้องนำเข้า DBF เอง |
+| FoxPro Importer | `importers/foxpro/importer.py` · `import_dataset()` | สร้าง SQLite Dataset รูปแบบเดียวกันให้ทุกโมดูลอ่าน (ตัวสร้าง Dataset สังเคราะห์ใช้ importer นี้) | ทีมอบรมไม่นำเข้า DBF เอง; Dataset อบรมมาเป็นแพ็กเกจ |
 | Technical Dataset Verifier | `importers/foxpro/verify.py` · `python -m importers.foxpro.verify` / `verify_dataset()` | ตรวจไฟล์, snapshot hash, SQLite integrity, ตาราง/จำนวนแถว แล้วเขียน `verification.json`; ดู [Import Validation](../../docs/import-validation.md) | `passed` ไม่ใช่ยอดบัญชี |
-| Synthetic Dataset Generator | `scripts/create_synthetic_dataset.py` · `python -m scripts.create_synthetic_dataset` | สร้าง Dataset ปลอมทั้งหมด (`SYN_*`) ลง `local_data/datasets/` สำหรับพัฒนาและทดสอบ | โครงสร้างสาธิต ไม่ใช่ schema ของ Mem + Loan 1.9 |
+| Dataset Package | `scripts/dataset_package.py` · `python -m scripts.dataset_package install` / `check-relationships` | ติดตั้งแพ็กเกจ Dataset อบรมลง `local_data/datasets/` หลังตรวจ SHA-256 และไฟล์ทุกไฟล์ แล้วนับความสัมพันธ์ที่ต้องใช้เทียบกับค่าที่บันทึกในแพ็กเกจ; ดู [รับและตรวจแพ็กเกจ](dataset-package.md) | ไม่เขียนทับ Dataset เดิม; ผลไม่ใช่ยอดบัญชี |
+| Synthetic Dataset Generator | `scripts/create_synthetic_dataset.py` · `python -m scripts.create_synthetic_dataset` | สร้าง Dataset ปลอมทั้งหมด (`SYN_*`) ลง `local_data/datasets/` สำหรับ tests, ภาพประกอบ และกรณีสำรอง | โครงสร้างสาธิต ไม่ใช่ schema ของ Mem + Loan 1.9 |
 | Data Explorer | `core/data_explorer.py`, route `/explore` | ดูสถานะตรวจรับ โครงสร้างตาราง และตัวอย่างข้อมูลแบบแบ่งหน้าโดยไม่แก้ SQLite; ดู [Data Explorer](../../docs/data-explorer.md) | — |
 | UI Layout กลาง | `templates/base.html`, `static/` | หน้าโมดูลใช้ layout/navigation เดียวกัน; ดู [UI Guidelines](../../docs/ui-guidelines.md) | — |
 
@@ -34,4 +35,4 @@
 2. ใช้ `DatasetManager` และ `get_audit_context()` ผ่านแอป; ไม่เปิด SQLite จาก path ที่โมดูลกำหนดเอง
 3. ตรวจตาราง/ฟิลด์ด้วย `require_fields()` หรือ schema API ก่อน query และใช้ parameter binding สำหรับค่า
 4. คืน `AuditResult` พร้อมข้อจำกัด และ `insufficient_data` เมื่อหลักฐานไม่พอ
-5. เพิ่ม README และ tests (ข้อมูลสังเคราะห์) แล้วส่ง PR ตาม [คู่มือบริหารสองเรโป](../../docs/workshop-two-repo-workflow.md) §7
+5. เพิ่ม README และ tests (fixture เป็นข้อมูลสังเคราะห์ ไม่คัดค่าจากแพ็กเกจอบรม) แล้วส่ง PR ตาม [คู่มือบริหารสองเรโป](../../docs/workshop-two-repo-workflow.md) §7

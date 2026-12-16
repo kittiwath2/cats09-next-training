@@ -67,17 +67,34 @@ class ExactFieldParser(FieldParser):
         return value
 
 
+# Visual FoxPro table versions: their B field is an 8-byte double, not a memo pointer.
+VFP_DBF_VERSIONS = {0x30, 0x31, 0x32}
+
+
+def requires_memo_file(field_types: set[str], dbversion: int) -> bool:
+    """True when the table has a field whose values live in an FPT/DBT memo file.
+
+    dbfread treats every B field as memo-like, but in Visual FoxPro tables B is a double stored in the
+    record itself, so a VFP table whose only memo-like fields are B needs no memo file."""
+    if field_types & {"M", "G", "P"}:
+        return True
+    return "B" in field_types and dbversion not in VFP_DBF_VERSIONS
+
+
 def _dbf_table(path: Path, encoding: str | None) -> Any:
     if DBF is None:
         raise ImportValidationError("dbfread is not installed; install requirements.txt in the project .venv")
-    return DBF(
+    table = DBF(
         str(path),
         encoding=encoding,
         parserclass=ExactFieldParser,
         char_decode_errors="strict",
-        ignore_missing_memofile=False,
+        ignore_missing_memofile=True,
         load=False,
     )
+    if table.memofilename is None and requires_memo_file({f.type for f in table.fields}, table.header.dbversion):
+        raise ImportValidationError("missing memo file for a table with memo fields")
+    return table
 
 
 def _source_state(source: Path) -> dict[str, tuple[int, int]]:
@@ -144,6 +161,7 @@ def import_dataset(
     data_classification: str | None = None,
     table_validator: Callable[[str, list[Any]], None] | None = None,
     metadata_extra: dict[str, Any] | None = None,
+    progress_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> Path:
     """Import one folder, raising ImportValidationError and publishing nothing on failure.
 
@@ -183,9 +201,20 @@ def import_dataset(
         table_logs: list[dict[str, Any]] = []
         with sqlite3.connect(db_path) as conn:
             conn.execute("PRAGMA journal_mode=DELETE")
-            for file_path in files:
+            total_tables = len(files)
+            for table_index, file_path in enumerate(files, start=1):
                 current_table = file_path.stem
                 current_row = None
+                if progress_callback is not None:
+                    progress_callback(
+                        {
+                            "phase": "importing_table",
+                            "table": current_table,
+                            "table_index": table_index,
+                            "table_total": total_tables,
+                            "rows_imported": 0,
+                        }
+                    )
                 table = table_factory(file_path, encoding)
                 fields = list(table.fields)
                 field_names = [field.name for field in fields]
@@ -238,6 +267,16 @@ def import_dataset(
                 if actual != imported:
                     raise ImportValidationError("SQLite row count differs from imported count")
                 table_counts[current_table] = imported
+                if progress_callback is not None:
+                    progress_callback(
+                        {
+                            "phase": "table_done",
+                            "table": current_table,
+                            "table_index": table_index,
+                            "table_total": total_tables,
+                            "rows_imported": imported,
+                        }
+                    )
                 table_logs.append(
                     {
                         "table": current_table,
