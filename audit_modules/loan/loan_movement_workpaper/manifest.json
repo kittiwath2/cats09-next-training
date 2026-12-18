@@ -1,0 +1,11 @@
+{
+  "id": "loan-movement-workpaper",
+  "name": "09 วิเคราะห์รายการเคลื่อนไหว ยอดคงเหลือ และกระดาษทำการเงินกู้",
+  "category": "loan",
+  "description": "วิเคราะห์รายการเคลื่อนไหวและยอดคงเหลือเงินให้กู้ และจัดทำกระดาษทำการ (กฎและฟิลด์รอผู้สอบบัญชียืนยัน)",
+  "version": "0.2.0",
+  "route": "/audit/loan/movement-workpaper",
+  "entrypoint": "routes:blueprint",
+  "supported_sources": ["mem-loan-1.9", "synthetic-demo"],
+  "enabled": true
+}

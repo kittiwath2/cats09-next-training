@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}{% if current %}{{ current.number }} {{ current.title }} · {% endif %}{{ module.name }} · CATS Next{% endblock %}
+{% block head_extra %}
+<style>
+  .movement-date-filter {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-subtle);
+  }
+
+  .movement-date-filter legend {
+    padding: 0 var(--space-2);
+    color: var(--color-text);
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+
+  .movement-date-filter .filter-hint {
+    margin: calc(var(--space-3) * -1) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .movement-date-filter .form-grid {
+    align-items: end;
+  }
+
+  .movement-date-filter label {
+    flex: 1 1 12rem;
+    font-size: var(--text-sm);
+  }
+
+  .movement-date-filter input[type="text"] {
+    min-width: min(100%, 13rem);
+    font-size: var(--text-md);
+    letter-spacing: 0.04em;
+  }
+
+  .movement-date-filter .action-row {
+    flex: 1 1 100%;
+    margin-top: var(--space-1);
+  }
+
+  @media (max-width: 30rem) {
+    .movement-date-filter { padding: var(--space-4); }
+    .movement-date-filter .action-row .button { width: 100%; }
+  }
+
+  .workpaper-dialog {
+    width: min(100% - var(--space-6), 34rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    color: var(--color-text);
+    background: var(--color-surface);
+  }
+
+  .workpaper-dialog::backdrop { background: var(--color-text); opacity: 0.45; }
+
+  .workpaper-dialog .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-4);
+  }
+
+  .workpaper-dialog .form-grid label { min-width: 0; }
+  .workpaper-dialog .form-grid input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .workpaper-dialog .period-date-grid { display: grid; gap: var(--space-4); grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workpaper-dialog .period-date-grid label { min-width: 0; }
+  .workpaper-dialog .action-row { margin-top: var(--space-5); }
+
+  @media (max-width: 34rem) {
+    .workpaper-dialog { width: min(100% - var(--space-4), 34rem); padding: var(--space-4); }
+    .workpaper-dialog .form-grid { grid-template-columns: minmax(0, 1fr); }
+    .workpaper-dialog .period-date-grid { grid-template-columns: minmax(0, 1fr); }
+    .workpaper-dialog .action-row .button { flex: 1 1 100%; }
+  }
+
+  [data-opening-balance] .opening-balance-number { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .module-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-6) calc(var(--space-6) * -1) var(--space-6); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-6); }
+  .module-tabs a { border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; color: var(--color-link); flex: 0 0 auto; padding: var(--space-4) var(--space-5); text-align: center; text-decoration: none; }
+  .module-tabs a:hover { background: var(--color-surface-hover); }
+  .module-tabs a[aria-selected="true"] { background: var(--color-surface); border-color: var(--color-border); color: var(--color-text); font-weight: 700; margin-bottom: -1px; }
+  .module-tabs a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+  .risk-overview { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-5); }
+  .risk-overview article { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-5); }
+  .risk-overview h3 { margin-top: 0; }
+  .risk-overview p { color: var(--color-text-secondary); }
+
+  @media (max-width: 34rem) { .module-tabs { margin-right: calc(var(--space-4) * -1); margin-left: calc(var(--space-4) * -1); padding: 0 var(--space-4); } .module-tabs a { padding: var(--space-3) var(--space-4); } .risk-overview { grid-template-columns: minmax(0, 1fr); } }
+</style>
+{% if current.key == "movement" and (rows or loan_summaries or contract_summaries) %}
+<section class="panel"><h2>ส่งออกตาราง 09.1</h2><div class="action-row">
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='xlsx', **parameters) }}">รายละเอียด Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='pdf', **parameters) }}">รายละเอียด PDF</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='xlsx', **parameters) }}">สรุปเงินกู้ Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='pdf', **parameters) }}">สรุปเงินกู้ PDF</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='xlsx', **parameters) }}">สรุปรายสัญญา Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='pdf', **parameters) }}">สรุปรายสัญญา PDF</a>
+</div></section>
+{% endif %}
+{% if current and current.key == "movement" %}
+<div id="movement-detail-export" class="action-row" hidden><a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='xlsx', **parameters) }}">Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='pdf', **parameters) }}">PDF</a></div>
+<div id="movement-loan-export" class="action-row" hidden><a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='xlsx', **parameters) }}">Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='pdf', **parameters) }}">PDF</a></div>
+<div id="movement-contract-export" class="action-row" hidden><a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='xlsx', **parameters) }}">Excel</a><a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='pdf', **parameters) }}">PDF</a></div>
+<script>
+(() => { document.querySelectorAll('[id^="movement-"][id$="-export"], a[href*="/movement/export/"]').forEach(item => item.remove()); document.querySelectorAll('.panel').forEach(panel => { if (panel.querySelector('h2')?.textContent.includes('ส่งออกตาราง 09.1')) panel.remove(); }); })();
+</script>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% macro pager(table) %}{% set info = pagination[table] %}{% if info.pages > 1 %}<nav class="action-row" aria-label="แบ่งหน้าตาราง"><span class="muted">หน้า {{ info.page }} / {{ info.pages }} · {{ info.total }} รายการ</span>{% if info.page > 1 %}<a class="button secondary" href="{{ page_url(table, info.page - 1) }}">ก่อนหน้า</a>{% endif %}{% if info.page < info.pages %}<a class="button secondary" href="{{ page_url(table, info.page + 1) }}">ถัดไป</a>{% endif %}</nav>{% endif %}{% endmacro %}
+<div class="page-heading"><div>
+  <p class="eyebrow">{{ module.category_label }} · v{{ module.version }}</p>
+  <h1>{% if current %}{{ current.number }} {{ current.title }}{% else %}{{ module.name }}{% endif %}</h1>
+  {% if current and current.key == "movement" %}<p class="lead">สร้างรายงานตาม SQL ที่ระบุ พร้อมยอดคงเหลือสะสมแยกสมาชิกและสัญญา</p>{% endif %}
+</div></div>
+<nav class="module-tabs" aria-label="เมนูย่อย {{ module.name }}" role="tablist">
+  <a href="{{ module.route }}/" role="tab" aria-selected="{{ 'true' if not current else 'false' }}">ภาพรวม 09</a>
+  {% for check in subchecks %}<a href="{{ module.route }}/{{ check.key }}" role="tab" aria-selected="{{ 'true' if current and current.key == check.key else 'false' }}"{% if current and current.key == check.key %} aria-current="page"{% endif %}>{{ check.number }} {{ check.title }}</a>{% endfor %}
+</nav>
+{% if current and current.key == "movement" %}
+<div class="action-row" aria-label="ส่งออก 09.1" hidden>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='xlsx', **parameters) }}">ส่งออก Excel</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='detail', format_name='pdf', **parameters) }}">ส่งออก PDF</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='xlsx', **parameters) }}">สรุปเงินกู้ Excel</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='loan', format_name='pdf', **parameters) }}">สรุปเงินกู้ PDF</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='xlsx', **parameters) }}">สรุปรายสัญญา Excel</a>
+  <a class="button secondary" href="{{ url_for('.export_movement', table_name='contract', format_name='pdf', **parameters) }}">สรุปรายสัญญา PDF</a>
+</div>
+{% endif %}
+{% if not current %}
+<dialog id="workpaper-period-dialog" class="workpaper-dialog" aria-labelledby="workpaper-period-title">
+  <form method="post" action="{{ module.route }}/period">
+    <h2 id="workpaper-period-title">กำหนดงวดและช่วงวันที่รายงาน</h2>
+    <p class="lead">ระบุงวดและช่วงวันที่ก่อนเปิดเมนูย่อยของรายงาน 09</p>
+    <div class="form-grid">
+      <label for="report-year-id">ปีบัญชี / งวด
+        <input id="report-year-id" type="text" name="year_id" value="{{ report_period.year_id or '' }}" placeholder="เช่น 2569" inputmode="numeric" required autocomplete="off">
+      </label>
+      <div class="period-date-grid">
+        <label for="report-start-date">วันเริ่มงวด
+          <input id="report-start-date" type="text" name="start_date" value="{{ period_dates.start }}" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" inputmode="numeric" required>
+        </label>
+        <label for="report-end-date">วันสิ้นสุดงวด
+          <input id="report-end-date" type="text" name="end_date" value="{{ period_dates.end }}" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" inputmode="numeric" required>
+        </label>
+      </div>
+    </div>
+    <div class="action-row"><button class="button" type="submit">บันทึกงวดรายงาน</button>{% if report_period %}<button class="button secondary" type="button" data-period-cancel>ยกเลิก</button>{% endif %}</div>
+  </form>
+</dialog>
+<script>
+  (() => {
+    const dialog = document.getElementById('workpaper-period-dialog');
+    const cancel = document.querySelector('[data-period-cancel]');
+    {% if not report_period %}dialog.showModal();{% endif %}
+    if (cancel) cancel.addEventListener('click', () => dialog.close());
+  })();
+</script>
+{% endif %}
+{% if not current %}
+<section class="panel"><h2>ภาพรวมความเสี่ยง 09</h2><p class="lead">งวด: {{ report_period.year_id or '-' }} · วันที่: {{ report_period.start_date or '-' }} ถึง {{ report_period.end_date or '-' }}</p><div class="notice" role="status">สถานะความเสี่ยงด้านล่างเป็นรายการที่ต้องตรวจ ไม่ใช่ข้อสรุปผลตรวจสอบ จนกว่าจะรันแต่ละเมนูและให้ผู้สอบบัญชียืนยันกฎ</div><button class="button secondary" type="button" onclick="document.getElementById('workpaper-period-dialog').showModal()">เปลี่ยนงวดรายงาน</button><div class="risk-overview">
+  <article><h3>09.1 รายการเคลื่อนไหว</h3><span class="badge warning">รอตรวจ</span><p>ความเสี่ยง: รายการเคลื่อนไหวหรือยอดคงเหลืออาจไม่สอดคล้องกับช่วงงวด</p><a class="button secondary" href="{{ module.route }}/movement">ตรวจสอบรายการ</a></article>
+  <article><h3>09.2 ยอดยกมา</h3><span class="badge warning">รอตรวจ</span><p>ความเสี่ยง: ยอดยกไปและยอดยกมาอาจต่างกัน</p><a class="button secondary" href="{{ module.route }}/opening-balance">เปรียบเทียบยอด</a></article>
+  <article><h3>09.3 กระดาษทำการ</h3><span class="badge warning">รอตรวจ</span><p>ความเสี่ยง: การจัดกลุ่มยอดคงเหลือและงวดชำระอาจต้องทบทวน</p><a class="button secondary" href="{{ module.route }}/workpaper">สร้างกระดาษทำการ</a></article>
+  <article><h3>09.4 แปลงหนี้</h3><span class="badge warning">รอตรวจ</span><p>ความเสี่ยง: เปิดสัญญาใหม่ใกล้วันปิดสัญญาเก่า หรือมีหนี้/ผู้ค้ำค้าง</p><a class="button secondary" href="{{ module.route }}/contract-closing">ตรวจสอบคู่สัญญา</a></article>
+</div></section>
+{% elif not dataset %}
+<div class="notice" role="alert">เลือก Dataset ก่อนที่หน้า <a href="{{ url_for('datasets') }}">ชุดข้อมูล</a></div>
+{% elif current.key == "movement" %}
+<section class="panel"><form method="post">
+  <fieldset class="movement-date-filter">
+    <legend>ช่วงวันที่รายงาน</legend>
+    <p class="filter-hint">กรอกวันที่เป็นตัวเลข 8 หลัก เช่น 01012568</p>
+    <div class="form-grid">
+      <label for="movement-start-date">วันเริ่มต้น
+        <input id="movement-start-date" type="text" name="start_date" value="{{ parameters.start_date }}" placeholder="DDMMYYYY" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" aria-describedby="movement-date-help">
+      </label>
+      <label for="movement-end-date">วันสิ้นสุด
+        <input id="movement-end-date" type="text" name="end_date" value="{{ parameters.end_date }}" placeholder="DDMMYYYY" required pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" aria-describedby="movement-date-help">
+      </label>
+      <label for="movement-contract-id">เลขที่สัญญา (ถ้ามี)
+        <input id="movement-contract-id" type="text" name="contract_id" value="{{ parameters.contract_id }}" autocomplete="off">
+      </label>
+      <label for="movement-member-id">รหัสสมาชิก (ถ้ามี)
+        <input id="movement-member-id" type="text" name="member_id" value="{{ parameters.member_id }}" autocomplete="off">
+      </label>
+      <label for="movement-loan-type">ประเภทเงินกู้
+        <select id="movement-loan-type" name="loan_type"><option value="">ทั้งหมด</option>{% for type in loan_types %}<option value="{{ type }}"{% if parameters.loan_type == type %} selected{% endif %}>{{ type }}</option>{% endfor %}</select>
+      </label>
+      <label for="movement-search">ค้นหารายการ
+        <input id="movement-search" type="search" name="search" value="{{ parameters.search }}" placeholder="ค้นหาทุกคอลัมน์ที่แสดง" autocomplete="off">
+      </label>
+      <div class="action-row"><button class="button" type="submit">สร้างรายงาน</button></div>
+    </div>
+    <span id="movement-date-help" class="muted">ระบบส่งค่าตามรูปแบบวันที่ของชุดข้อมูลโดยไม่แปลงปฏิทิน</span>
+  </fieldset>
+</form></section>
+{% endif %}
+{% if false and current.key == "opening-balance" %}
+<section class="panel">
+  <h2>09.2 เปรียบเทียบยอดยกมา</h2>
+  <p class="lead">เปรียบเทียบยอดยกไปของปีที่แล้วจากเอกสาร กับยอดยกมาในระบบ แยกตามประเภทเงินกู้</p>
+  <form method="post" class="form-grid">
+    <label for="opening-prev-year">ปีบัญชีก่อน
+      <input id="opening-prev-year" name="prev_year_id" value="{{ parameters.prev_year_id }}" required inputmode="numeric" autocomplete="off">
+    </label>
+    <div class="action-row"><button class="button" type="submit">ดึงยอดจากระบบ</button></div>
+  </form>
+</section>
+{% if opening_rows %}
+<section class="panel" data-opening-balance>
+  <div class="notice" role="status">บันทึกผลตรวจสอบเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น และไม่เขียนกลับ Dataset หรือฐานข้อมูลต้นทาง</div>
+  <div class="metrics" aria-live="polite">
+    <div><strong data-opening-total="system">0.00</strong><span>รวมยอดยกมาในระบบ</span></div>
+    <div><strong data-opening-total="document">0.00</strong><span>รวมยอดยกไปปีที่แล้ว</span></div>
+    <div><strong data-opening-total="difference">0.00</strong><span>ส่วนต่างสุทธิรวม</span></div>
+    <div><strong data-opening-total="status">รอกรอกยอด</strong><span>สถานะภาพรวม</span></div>
+  </div>
+  <div class="action-row"><button class="button secondary" type="button" data-opening-clear>ล้างค่าที่กรอก</button><button class="button" type="button" data-opening-save>บันทึกผลตรวจสอบ</button><span class="muted" data-opening-save-message aria-live="polite"></span></div>
+  <div class="table-scroll"><table class="data-table"><thead><tr>
+    <th>รหัส (LOANID)</th><th>ประเภทเงินกู้ (LOANNAME)</th><th>ยอดยกมาในระบบ (บาท)</th><th>บันทึกยอดยกไปปีที่แล้ว (บาท)</th><th>ส่วนต่าง (Diff)</th><th>สถานะ</th>
+  </tr></thead><tbody>{% for row in opening_rows %}<tr data-opening-row data-loan-id="{{ row.loan_id }}" data-system="{{ row.system_opening_amount }}">
+    <td>{{ row.loan_id }}</td><td>{{ row.loan_name }}</td><td class="opening-balance-number">{{ format_money(row.system_opening_amount) }}</td>
+    <td><input class="opening-input" type="number" step="0.01" inputmode="decimal" aria-label="ยอดยกไปปีที่แล้ว {{ row.loan_name }}"></td>
+    <td class="opening-balance-number"><span data-difference>—</span></td><td><span class="badge warning" data-opening-status>รอกรอก</span></td>
+  </tr>{% endfor %}</tbody><tfoot><tr data-opening-total-row><th colspan="2">รวมทั้งสิ้น</th><th class="opening-balance-number" data-opening-footer="system">0.00</th><th class="opening-balance-number" data-opening-footer="document">0.00</th><th class="opening-balance-number" data-opening-footer="difference">0.00</th><th data-opening-footer="status">รอกรอก</th></tr></tfoot></table></div>
+</section>
+<script>
+(() => {
+  const root = document.querySelector('[data-opening-balance]');
+  if (!root) return;
+  const number = new Intl.NumberFormat('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const storageKey = 'cats:opening-balance:loan-movement-workpaper:' + {{ parameters.prev_year_id|tojson }};
+  const parse = value => { const normalized = String(value).replaceAll(',', '').trim(); return normalized === '' ? null : Number(normalized); };
+  const total = {document: 0, system: 0, difference: 0, mismatches: 0, completed: 0};
+  const setDifference = (element, difference) => {
+    element.textContent = number.format(difference);
+    element.className = difference === 0 ? 'badge success' : 'badge danger';
+  };
+  const update = () => {
+    Object.assign(total, {document: 0, system: 0, difference: 0, mismatches: 0, completed: 0});
+    root.querySelectorAll('[data-opening-row]').forEach(row => {
+      const input = row.querySelector('.opening-input');
+      const documentValue = parse(input.value);
+      const systemValue = Number(row.dataset.system);
+      total.system += systemValue;
+      const status = row.querySelector('[data-opening-status]');
+      const differenceCell = row.querySelector('[data-difference]');
+      if (documentValue === null || Number.isNaN(documentValue)) { differenceCell.textContent = '—'; differenceCell.className = ''; status.className = 'badge warning'; status.textContent = 'รอกรอก'; return; }
+      const difference = documentValue - systemValue;
+      total.document += documentValue; total.difference += difference; total.completed += 1;
+      setDifference(differenceCell, difference);
+      const matches = difference === 0;
+      status.className = `badge ${matches ? 'success' : 'danger'}`;
+      status.textContent = matches ? '✓ ถูกต้อง' : '! ส่วนต่าง';
+      if (!matches) total.mismatches += 1;
+    });
+    root.querySelector('[data-opening-total="document"]').textContent = number.format(total.document);
+    root.querySelector('[data-opening-total="system"]').textContent = number.format(total.system);
+    root.querySelector('[data-opening-total="difference"]').textContent = number.format(total.difference);
+    const overall = total.completed === 0 ? 'รอกรอกยอด' : total.mismatches ? `มีส่วนต่าง ${total.mismatches} รายการ` : 'ถูกต้องทั้งหมด';
+    root.querySelector('[data-opening-total="status"]').textContent = overall;
+    for (const key of ['system', 'document', 'difference']) root.querySelector(`[data-opening-footer="${key}"]`).textContent = number.format(total[key]);
+    root.querySelector('[data-opening-footer="status"]').textContent = overall;
+  };
+  root.addEventListener('input', event => { if (event.target.matches('.opening-input')) update(); });
+  const restore = () => { try { const saved = JSON.parse(localStorage.getItem(storageKey) || '{}'); root.querySelectorAll('[data-opening-row]').forEach(row => { const value = saved[row.dataset.loanId]; if (value !== undefined) row.querySelector('.opening-input').value = value; }); } catch (_) {} };
+  root.querySelector('[data-opening-clear]').addEventListener('click', () => { root.querySelectorAll('.opening-input').forEach(input => { input.value = ''; }); localStorage.removeItem(storageKey); root.querySelector('[data-opening-save-message]').textContent = 'ล้างค่าที่กรอกแล้ว'; update(); });
+  root.querySelector('[data-opening-save]').addEventListener('click', () => { const values = {}; root.querySelectorAll('[data-opening-row]').forEach(row => { values[row.dataset.loanId] = row.querySelector('.opening-input').value; }); localStorage.setItem(storageKey, JSON.stringify(values)); root.querySelector('[data-opening-save-message]').textContent = 'บันทึกผลตรวจสอบในเบราว์เซอร์แล้ว'; });
+  restore();
+  update();
+})();
+</script>
+{% endif %}
+{% endif %}
+{% if current and current.key == "opening-balance" and dataset %}
+<section class="panel"><h2>เปรียบเทียบยอดรายสัญญา</h2><p>ปีก่อน {{ parameters.prev_year_id or '—' }} · งวดปัจจุบัน {{ parameters.year_id or '—' }}</p>
+<form method="get" class="form-grid" aria-label="ตัวกรองผลเปรียบเทียบยอดยกมา">
+  <input type="hidden" name="run" value="1">
+  <input type="hidden" name="year_id" value="{{ parameters.year_id }}">
+  <input type="hidden" name="prev_year_id" value="{{ parameters.prev_year_id }}">
+  <label for="opening-status">สถานะผลตรวจ
+    <select id="opening-status" name="opening_status">
+      <option value="">ทุกสถานะ</option>
+      {% for status in opening_status_options %}<option value="{{ status }}"{% if parameters.opening_status == status %} selected{% endif %}>{{ status }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="action-row"><button class="button" type="submit">กรองรายการ</button></div>
+</form>
+{% if opening_rows %}
+<div class="metrics"><div><strong>{{ opening_totals.total }}</strong><span>สัญญาทั้งหมด</span></div><div><strong>{{ opening_totals.correct }}</strong><span>ถูกต้อง</span></div><div><strong>{{ opening_totals.errors }}</strong><span>ผิดพลาด</span></div></div>
+<div class="action-row"><a class="button secondary" href="{{ url_for('.export_opening_balance', format_name='xlsx', year_id=parameters.year_id, prev_year_id=parameters.prev_year_id, opening_status=parameters.opening_status) }}">ส่งออก Excel</a></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>สัญญา</th><th>สมาชิก</th><th>ยกไปปีก่อน: เงินต้น / ดอกเบี้ย / ค่าปรับ</th><th>ยกมาปัจจุบัน: เงินต้น / ดอกเบี้ย / ค่าปรับ</th><th>ส่วนต่าง: เงินต้น / ดอกเบี้ย / ค่าปรับ</th><th>สถานะ</th></tr></thead><tbody>
+{% for item in opening_rows %}<tr><td>{{ item.contract_id }}</td><td>{{ item.member_id }}</td>{% for amounts in (item.previous, item.current, item.diff) %}<td>{% if amounts %}{{ format_money(amounts[0]) }} / {{ format_money(amounts[1]) }} / {{ format_money(amounts[2]) }}{% else %}—{% endif %}</td>{% endfor %}<td><span class="badge {% if item.check_status == 'ถูกต้อง' %}success{% else %}danger{% endif %}">{{ item.check_status }}</span></td></tr>{% endfor %}</tbody></table></div>{% if opening_pagination.pages > 1 %}<nav class="action-row" aria-label="แบ่งหน้ารายสัญญา"><span>หน้า {{ opening_pagination.page }} / {{ opening_pagination.pages }}</span>{% if opening_pagination.page > 1 %}<a class="button secondary" href="{{ url_for('.subcheck', check_key='opening-balance', year_id=parameters.year_id, prev_year_id=parameters.prev_year_id, opening_status=parameters.opening_status, run=1, opening_page=opening_pagination.page - 1) }}">ก่อนหน้า</a>{% endif %}{% if opening_pagination.page < opening_pagination.pages %}<a class="button secondary" href="{{ url_for('.subcheck', check_key='opening-balance', year_id=parameters.year_id, prev_year_id=parameters.prev_year_id, opening_status=parameters.opening_status, run=1, opening_page=opening_pagination.page + 1) }}">ถัดไป</a>{% endif %}</nav>{% endif %}{% elif result %}<p class="notice" role="status">ไม่พบรายการที่มีสถานะตามตัวกรองที่เลือก</p>{% else %}<p>กำหนดงวดรายงานจากเมนูภาพรวม 09 เพื่อเริ่มเปรียบเทียบ</p>{% endif %}</section>
+{% endif %}
+{% if current.key == "workpaper" %}
+<section class="panel">
+  <h2>งวดและช่วงวันที่รายงาน 09.3</h2>
+  <p class="lead">งวด: {{ parameters.year_id or '-' }} · วันที่: {{ parameters.start_date or '-' }} ถึง {{ parameters.end_date or '-' }}</p>
+  <p class="muted">เลือกงวดและช่วงวันที่จากเมนูย่อยของรายงาน 09 เพื่อเริ่มสร้างรายงาน</p>
+  <div class="action-row"><a class="button secondary" href="{{ module.route }}/workpaper/export/xlsx">ดาวน์โหลด Excel</a><a class="button secondary" href="{{ module.route }}/workpaper/export/pdf">ดาวน์โหลด PDF</a></div>
+</section>
+{% endif %}
+{% if current.key == "contract-closing" %}
+<section class="panel"><h2>09.4 ตรวจสอบการปิดสัญญากู้ใหม่ (เข้าข่ายแปลงหนี้)</h2><p class="lead">ใช้ MIN/TRANYMD เป็นวันเปิด และ MAX/TRANYMD เป็นวันปิด; ไม่ใช้ CONTRACTDATE หรือ ISOLD</p>
+  <form method="get" class="form-grid" aria-label="ตัวกรองการปิดสัญญากู้ใหม่"><input type="hidden" name="run" value="1">
+    <label>วันเริ่ม<input type="text" name="start_date" value="{{ parameters.start_date }}" placeholder="DDMMYYYY" required></label><label>วันสิ้นสุด<input type="text" name="end_date" value="{{ parameters.end_date }}" placeholder="DDMMYYYY" required></label><label>ระยะวันยอมรับ<input type="number" name="window_days" value="{{ parameters.window_days }}" min="0" max="366" required></label>
+    <label>ประเภทเงินกู้<select name="loan_type"><option value="">ทุกประเภท</option>{% for type in loan_types %}<option value="{{ type }}"{% if parameters.loan_type == type %} selected{% endif %}>{{ type }}</option>{% endfor %}</select></label><label>สถานะผลตรวจ<select name="conversion_status"><option value="">ทุกสถานะ</option>{% for status in conversion_status_options %}<option value="{{ status }}"{% if parameters.conversion_status == status %} selected{% endif %}>{{ status }}</option>{% endfor %}</select></label><label>ค้นหาสมาชิก/สัญญา<input type="search" name="search" value="{{ parameters.search }}"></label><div class="action-row"><button class="button" type="submit">ค้นหา</button></div>
+  </form>
+  {% if rows %}{% set normal = rows|selectattr('conversion_status', 'equalto', 'ปกติ (ปิด-เปิดวันเดียวกัน)')|list|length %}{% set warning = rows|selectattr('conversion_status', 'equalto', 'เฝ้าระวัง: ปิด-เปิดข้ามวัน')|list|length %}{% set exception = rows|selectattr('conversion_status', 'equalto', 'ผิดปกติ: สัญญาเก่ายังไม่ปิด/มียอดค้าง')|list|length %}
+  <div class="metrics"><div><strong>{{ rows|length }}</strong><span>คู่สัญญาเข้าข่ายทั้งหมด</span></div><div><strong>{{ normal }}</strong><span>ปกติ</span></div><div><strong>{{ warning }}</strong><span>ปิด-เปิดข้ามวัน</span></div><div><strong>{{ exception }}</strong><span>ยังไม่ปิด/มียอดค้าง</span></div></div>
+  <div class="action-row"><a class="button secondary" href="{{ url_for('.export_contract_closing', format_name='xlsx', start_date=parameters.start_date, end_date=parameters.end_date, window_days=parameters.window_days, loan_type=parameters.loan_type, conversion_status=parameters.conversion_status, search=parameters.search) }}">ส่งออก Excel (.xlsx)</a><a class="button secondary" href="{{ url_for('.export_contract_closing', format_name='pdf', start_date=parameters.start_date, end_date=parameters.end_date, window_days=parameters.window_days, loan_type=parameters.loan_type, conversion_status=parameters.conversion_status, search=parameters.search) }}">ส่งออก PDF</a></div>
+  <div class="table-scroll"><table class="data-table"><thead><tr><th>สมาชิก</th><th>ชื่อ-นามสกุล</th><th>สัญญาเก่า / วันที่ปิด</th><th>สถานะเก่า / ยอดค้าง</th><th>สัญญาใหม่ / วันที่เปิด</th><th>วงเงิน / รับสุทธิ</th><th>ต่างวัน</th><th>ผู้ค้ำค้าง</th><th>สถานะรวม</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.member_id }}</td><td>{{ row.member_name }}</td><td>{{ row.old_contract_id or '—' }}<br>{{ row.old_close_date or '—' }}</td><td>{{ row.old_status or '—' }}<br>{{ format_money(row.old_balance + row.old_interest + row.old_fee + row.old_due_balance) }}</td><td>{{ row.new_contract_id }}<br>{{ row.new_open_date }}</td><td>{{ format_money(row.allow_amount) }} / {{ format_money(row.loan_net) }}</td><td>{{ row.day_diff if row.day_diff is not none else '—' }}</td><td>{% if row.has_active_guarantee %}<span class="badge warning">มีผู้ค้ำค้าง</span>{% else %}ไม่มี{% endif %}</td><td><span class="badge {% if row.conversion_status == 'ปกติ (ปิด-เปิดวันเดียวกัน)' %}success{% elif row.conversion_status == 'เฝ้าระวัง: ปิด-เปิดข้ามวัน' %}warning{% else %}danger{% endif %}">{{ row.conversion_status }}</span></td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>
+{% endif %}
+{% if result %}
+<section class="panel">
+  <p>สถานะ: <span class="badge {% if result.status == 'completed_no_exception' %}success{% else %}warning{% endif %}">{{ result.status }}</span></p>
+  <p>จำนวนรายการ: {{ result.in_scope_count }}</p>
+  {% if result.parameters.diagnostics %}<h2>ผลการวินิจฉัยการคัดกรอง</h2><div class="metrics">
+    <div><strong>{{ result.parameters.diagnostics.total_in_period }}</strong><span>พบในช่วง TRANDATE</span></div>
+    <div><strong>{{ result.parameters.diagnostics.status_y_count }}</strong><span>สถานะ Y</span></div>
+    <div><strong>{{ result.parameters.diagnostics.filter_match_count }}</strong><span>ผ่านตัวกรองสัญญา/สมาชิก</span></div>
+  </div>{% endif %}
+  <h2>ข้อจำกัด</h2><ul>{% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if loan_summaries %}<section class="panel"><h2>สรุปตามรหัสเงินกู้</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>รหัสเงินกู้ (LOANID)</th><th>ชื่อเงินกู้</th><th>ประเภทเงินกู้ (LOANTYPE)</th><th>จำนวนสัญญา</th><th>ยอดยกมา (บาท)</th><th>ยอดกู้เพิ่ม (บาท)</th><th>ยอดชำระ (บาท)</th><th>ยอดคงเหลือ (บาท)</th></tr></thead><tbody>{% for row in loan_summaries %}<tr><td>{{ row.loan_id }}</td><td>{{ row.loan_name }}</td><td>{{ row.loan_type }}</td><td>{{ row.contract_count }}</td><td>{{ format_money(row.opening_balance) }}</td><td>{{ format_money(row.increase_amount) }}</td><td>{{ format_money(row.repayment_amount) }}</td><td>{{ format_money(row.closing_balance) }}</td></tr>{% endfor %}</tbody></table></div>{{ pager('loan') }}</section>{% endif %}
+{% if contract_summaries %}<section class="panel"><h2>สรุปรายสัญญา</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>สัญญา</th><th>สมาชิก</th><th>ชื่อเงินกู้</th><th>ประเภทเงินกู้</th><th>ยอดยกมา (บาท)</th><th>ยอดกู้เพิ่ม (บาท)</th><th>ยอดชำระ (บาท)</th><th>ยอดคงเหลือ (บาท)</th></tr></thead><tbody>{% for row in contract_summaries %}<tr><td>{{ row.contract_id }}</td><td>{{ row.member_id }}</td><td>{{ row.loan_name }}</td><td>{{ row.loan_type }}</td><td>{{ format_money(row.opening_balance) }}</td><td>{{ format_money(row.increase_amount) }}</td><td>{{ format_money(row.repayment_amount) }}</td><td>{{ format_money(row.closing_balance) }}</td></tr>{% endfor %}</tbody></table></div>{{ pager('contract') }}</section>{% endif %}
+{% if current.key == "workpaper" and rows %}<section class="panel"><h2>สรุปเงินให้สมาชิกกู้ ณ วันสิ้นปีบัญชี</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>ประเภท</th><th>รายการ</th><th>รายหนี้</th><th>สัญญาหนี้</th><th>ค้างถึงสิ้นปี</th><th>ครบกำหนด 1 ปี</th><th>ระยะยาว</th><th>ต้นเงินรวม</th><th>ดอกเบี้ย ≤ 5 ปี</th><th>ดอกเบี้ย &gt; 5 ปี</th><th>ดอกเบี้ยรวม</th><th>ค่าปรับค้าง</th><th>ถึงกำหนดในปี</th><th>ชำระตามกำหนด</th><th>ชำระก่อนกำหนด</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.loan_type }}</td><td>{{ row.loan_name }}</td><td>{{ row.debtor_member_count }}</td><td>{{ row.debtor_contract_count }}</td><td>{{ format_money(row.overdue_principal) }}</td><td>{{ format_money(row.next_year_principal) }}</td><td>{{ format_money(row.long_term_principal) }}</td><td>{{ format_money(row.principal_total) }}</td><td>{{ format_money(row.interest_under_five) }}</td><td>{{ format_money(row.interest_over_five) }}</td><td>{{ format_money(row.interest_total) }}</td><td>{{ format_money(row.fee_receivable) }}</td><td>{{ format_money(row.due_in_year) }}</td><td>{{ format_money(row.paid_on_schedule) }}</td><td>{{ format_money(row.paid_early) }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% if result and current.key == "movement" %}<section class="panel"><h2>รายการเคลื่อนไหว</h2>{% if result.parameters.row_limit %}<p class="muted">แสดงสูงสุด {{ result.parameters.row_limit }} รายการต่อครั้ง</p>{% endif %}<div class="table-scroll"><table class="data-table"><thead><tr><th>วันที่</th><th>สัญญา</th><th>สมาชิก</th><th>ชื่อ-นามสกุล</th><th>ชื่อเงินกู้</th><th>ประเภทเงินกู้</th><th>ประเภทรายการ</th><th>เอกสารอ้างอิง</th><th>เงินต้น (บาท)</th><th>ดอกเบี้ย (บาท)</th><th>ค่าธรรมเนียม (บาท)</th><th>ยอดคงเหลือ (บาท)</th><th>หมายเหตุ</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.trandate }}</td><td>{{ row.contract_id }}</td><td>{{ row.member_id }}</td><td>{{ row.member_name }}</td><td>{{ row.loan_name }}</td><td>{{ row.loan_type }}</td><td>{{ row.trantype }}</td><td>{{ row.refer_id }}</td><td>{{ format_money(row.principal_amount) }}</td><td>{{ format_money(row.interest_amount) }}</td><td>{{ format_money(row.fee_amount) }}</td><td>{{ format_money(row.balance_amount) }}</td><td>{{ row.note }}</td></tr>{% else %}<tr><td colspan="13" class="muted">ไม่มีรายการที่ผ่านเงื่อนไข</td></tr>{% endfor %}</tbody></table></div>{{ pager('detail') }}</section>{% endif %}
+{% endblock %}
